@@ -38,7 +38,7 @@ function surface(m, { flakes = 0, reflect = false } = {}) {
     if (reflect) f = f.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       if(liveOn>.0){vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix);radiance=mix(radiance,textureLod(liveMap,rw,1.+material.roughness*5.).rgb,liveOn);
       #ifdef USE_CLEARCOAT
-      vec3 rc=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix);clearcoatRadiance=mix(clearcoatRadiance,textureLod(liveMap,rc,0.).rgb,liveOn);
+      vec3 rc=inverseTransformDirection(reflect(-geometryViewDir,geometryClearcoatNormal),viewMatrix);clearcoatRadiance=mix(clearcoatRadiance,textureLod(liveMap,rc,0.).rgb*.85,liveOn);
       #endif
       }`);
     sh.fragmentShader = f;
@@ -101,8 +101,8 @@ export class CarModel {
     this.flames = [-1, 1].map((s) => {
       const g = new T.ConeGeometry(0.075, 1, 14, 8, true); g.translate(0, 0.5, 0); g.rotateX(-Math.PI / 2);
       const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color() }, t: { value: 0 } },
-        vertexShader: 'varying float h;varying vec3 n,v;uniform float t;void main(){h=-position.z;vec3 p=position;p.xy*=1.+.25*sin(h*22.-t*60.)*h;vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}',
-        fragmentShader: 'varying float h;varying vec3 n,v;uniform vec3 c;void main(){float g=clamp(1.-h,0.,1.);float f=pow(clamp(abs(dot(normalize(n),normalize(v))),.001,1.),1.6);float d=.6+.4*sin(h*30.);gl_FragColor=vec4(mix(c,vec3(1.),g*g*g*.8)*g*sqrt(g)*f*d*9.,1.);}' });
+        vertexShader: 'varying float h;varying vec3 n,v;uniform float t;void main(){h=-position.z;vec3 p=position;p.xy*=1.+.5*h*(1.-h)+.05*sin(h*14.-t*70.);vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}',
+        fragmentShader: 'varying float h;varying vec3 n,v;uniform vec3 c;void main(){float g=clamp(1.-h,0.,1.);float f=pow(clamp(abs(dot(normalize(n),normalize(v))),.001,1.),1.6);float d=.88+.12*sin(h*26.-2.);gl_FragColor=vec4(mix(c,vec3(1.),g*g*g*.85)*g*sqrt(g)*f*d*7.,1.);}' });
       const f = new T.Mesh(g, m); f.position.set(s * ex, ey, zr); f.visible = false; body.add(f); return f;
     });
     this.flameGlow = glow(0x4aa8ff, 3, 0, ey + 0.1, zr - 0.2); this.flameGlow.visible = false;
@@ -161,9 +161,9 @@ export class CarModel {
     const col = b === 3 ? 0xb44dff : b === 2 ? 0xff5a1f : b === 1 ? 0x3f9dff : 0xff8a30;
     for (const f of this.flames) {
       f.visible = on;
-      if (on) { f.material.uniforms.c.value.setHex(col); f.material.uniforms.t.value = time; const l = (b === 3 ? 1.5 : b === 2 ? 1.15 : b ? 0.9 : 0.3) * (0.85 + Math.random() * 0.3); f.scale.set(1.5, 1.1, l); }
+      if (on) { f.material.uniforms.c.value.setHex(col); f.material.uniforms.t.value = time; const l = (b === 3 ? 1.9 : b === 2 ? 1.45 : b ? 1.05 : 0.3) * (0.85 + Math.random() * 0.3); f.scale.set(1.15, 0.95, l); }
     }
-    this.flameGlow.visible = b > 0; this.flameGlow.material.color.setHex(col); { const w = 2.4 + Math.random() * 0.7; this.flameGlow.scale.set(w, w * 0.3, 1); }
+    this.flameGlow.visible = b > 0; this.flameGlow.material.color.setHex(col); { const w = (this.spec.open ? 1.2 : 2.2) + Math.random() * 0.5; this.flameGlow.scale.set(w, w * 0.3, 1); }
     this.shade.visible = c.grounded && !wreck;
     tilt.visible = !(c.ghost > 0 && Math.sin(time * 34) > 0.35);
   }

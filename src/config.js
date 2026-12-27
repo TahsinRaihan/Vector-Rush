@@ -10,7 +10,7 @@ export const CARS = [
   { id: 'p959', make: 'Porsche', name: '959', tag: 'Rear-engined legend', top: 324, accel: 90, grip: 92, nitro: 100, power: 800, mu: 1.98, aero: 0.85, slide: 1.18, boost: 1.1, tune: 0.92, paint: 0xb0141a, exhaust: [0.5, 0.24, 0.05] },
   { id: 'corvette', make: 'Chevrolet', name: 'Corvette Stingray', tag: 'Front-engined drifter', top: 328, accel: 91, grip: 90, nitro: 96, power: 815, mu: 1.95, aero: 0.85, slide: 1.25, boost: 1.05, tune: 0.72, paint: 0x7a0608, exhaust: [0.14, 0.32, 0.02] },
   { id: 'gemera', make: 'Koenigsegg', name: 'Gemera', tag: 'Hybrid megacar', top: 396, accel: 98, grip: 89, nitro: 96, power: 940, mu: 1.93, aero: 0.95, slide: 0.98, boost: 1.04, tune: 0.88, paint: 0x5c6672, exhaust: [0.3, 0.36, 0.05] },
-  { id: 'formula', make: 'Formula 1', name: 'Grand Prix', tag: 'Open-wheel downforce', top: 372, accel: 100, grip: 100, nitro: 88, power: 960, mu: 2.2, aero: 1.7, slide: 0.8, boost: 0.98, tune: 1.5, paint: 0x0a55c4, open: true, lamp: [0.02, 0.36], exhaust: [0.05, 0.42, 0.45] },
+  { id: 'formula', make: 'Formula 1', name: 'Grand Prix', tag: 'Open-wheel downforce', top: 372, accel: 100, grip: 100, nitro: 88, power: 960, mu: 2.2, aero: 1.7, slide: 0.8, boost: 0.98, tune: 1.5, paint: 0x0a55c4, open: true, lamp: [0.02, 0.36], exhaust: [0, 0.56, 0.6] },
 ];
 
 export const RIVALS = ['Nova', 'Kairo', 'Vega', 'Axel', 'Lyra', 'Orion', 'Juno'];

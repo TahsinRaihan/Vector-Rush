@@ -41,7 +41,7 @@ h1 { font: italic 800 calc(var(--u) * 4)/.95 'Barlow Condensed', Arial; white-sp
 #b-pause { position: absolute; right: var(--r); top: var(--t); width: 44px; height: 44px; border-radius: 6px; background: rgba(8,11,16,.5); display: flex; gap: 5px; align-items: center; justify-content: center; } #b-pause i { width: 5px; height: 17px; background: #fff; }
 #map { position: absolute; left: var(--l); bottom: var(--b); width: calc(var(--u) * 10.5); opacity: .92; }
 #msg { position: absolute; top: 19%; width: 100%; text-align: center; font: italic 800 calc(var(--u) * 2.7)/1 'Barlow Condensed', Arial; } #msg div { animation: pop 1.7s both; } #msg small { display: block; font-size: .5em; opacity: .9; margin-top: .25em; }
-#drift { position: absolute; bottom: 17%; width: 100%; text-align: center; opacity: 0; transition: opacity .25s; } #drift.on { opacity: 1; } #drift b { display: block; font: italic 800 calc(var(--u) * 2.5)/1 'Barlow Condensed', Arial; } #drift span { color: #dfe4ea; } body.touch #drift { bottom: 27%; }
+#drift { position: absolute; bottom: 17%; width: 100%; text-align: center; opacity: 0; transition: opacity .25s; } #drift.on { opacity: 1; } #drift b { display: block; font: italic 800 calc(var(--u) * 2.5)/1 'Barlow Condensed', Arial; } #drift span { color: #dfe4ea; } body.touch #drift { bottom: calc(var(--b) + var(--u) * 1.6); }
 @keyframes pop { 0% { opacity: 0; transform: scale(1.5) skewX(-8deg); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
 #count { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 800 calc(var(--u) * 11)/1 'Barlow Condensed', Arial; } #count span { display: inline-block; animation: count .95s both; }
 @keyframes count { 0% { opacity: 0; transform: scale(1.9); } 18% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.86); } }
@@ -69,7 +69,7 @@ body.touch #touch { display: block; } body.touch #map { bottom: auto; top: calc(
   #garage { background: linear-gradient(180deg, rgba(5,7,10,.7), transparent 32%, transparent 52%, rgba(5,7,10,.9) 74%); }
   #info { top: 9%; width: auto; right: var(--r); } #stats { position: fixed; left: var(--l); right: var(--r); bottom: 31%; } .stat { margin: .22em 0; } #paints { margin-top: 0; }
   .nav { top: 43%; } #prev { left: 8px; } #next { right: 8px; } #garage footer { flex-direction: column; align-items: stretch; } #tracks { flex-direction: row; } .track { flex: 1; display: block; padding: .6em; } .track b, .track small { display: block; } .track svg, .track small + small { display: none; } .primary { transform: none; }
-  #msg { top: 26%; } body.touch #nitro { bottom: calc(var(--b) + 150px); } body.touch #dash { top: calc(var(--t) + 54px); }
+  #msg { top: 26%; } body.touch #drift { bottom: calc(var(--b) + 180px); } body.touch #nitro { bottom: calc(var(--b) + 150px); } body.touch #dash { top: calc(var(--t) + 54px); }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #info { top: 19%; } .stat { margin: .2em 0; } #tag { margin-bottom: .5em; } #paints { margin-top: .6em; } #paints button { min-width: 24px; min-height: 24px; } .track small + small { display: none; } }
 @media (prefers-reduced-motion: reduce) { #msg div, #count span { animation-name: none; } }

@@ -29,7 +29,7 @@ export class Effects {
 
   sparks(x, y, z, vx, vz, n, power = 1) { for (let i = 0; i < n; i++) { const j = () => (Math.random() - 0.5) * 9 * power; this.spawn({ x, y, z, vx: vx * 0.75 + j(), vy: Math.random() * 5 * power, vz: vz * 0.75 + j(), g: 14, size: 0.09 + Math.random() * 0.09, add: 1, life: 0.25 + Math.random() * 0.5, r: 9, gr: 4.2, b: 1.1 }); } }
 
-  burst(x, y, z, vx, vz, hue) { this.sparks(x, y + 0.5, z, vx, vz, 60, 1.5); for (let i = 0; i < 12; i++) { const a = i * 0.5236, d = 0.6 + Math.random() * 1.6; this.smoke(x + Math.cos(a) * d, y + Math.random() * 1.2, z + Math.sin(a) * d, vx * (1.2 + Math.random() * 1.8), vz * (1.2 + Math.random() * 1.8), 0.5); } }
+  burst(x, y, z, vx, vz, hue) { this.sparks(x, y + 0.5, z, vx, vz, 60, 1.5); for (let i = 0; i < 12; i++) { const a = i * 0.5236, d = 0.6 + Math.random() * 1.6; this.smoke(x + Math.cos(a) * d, y + Math.random() * 1.2, z + Math.sin(a) * d, vx * (1.2 + Math.random() * 1.8), vz * (1.2 + Math.random() * 1.8), 0.32); } }
 
   mark(key, x, y, z, nx, nz, w, alpha) {
     const last = this.trails.get(key), now = { x, y, z, nx, nz, alpha }; if (last) { const d = Math.hypot(x - last.x, z - last.z); if (d < 0.35) return; if (d < 6) { const i = this.skHead * 4, h = w / 2, q = (k, p, s) => this.sp.setXYZ(i + k, p.x + p.nx * h * s, p.y + 0.02, p.z + p.nz * h * s); q(0, last, -1); q(1, last, 1); q(2, now, -1); q(3, now, 1); for (let k = 0; k < 4; k++) this.sa.setX(i + k, k < 2 ? last.alpha : alpha); this.skHead = (this.skHead + 1) % this.skN; this.dirty = true; } } this.trails.set(key, now);

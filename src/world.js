@@ -9,16 +9,16 @@ const { clamp, smoothstep, lerp } = T.MathUtils;
 
 export const THEMES = {
   city: {
-    sky: ['dusk', { gain: 0.085, tint: 0xa9b2e0, stars: 1.1, saturate: 0.8, ground: 0x05070d }], az: 0.6038, el: 32, sun: 0x8fa6ff, sunPower: 0.35, env: 1.0,
-    fog: 0x141a30, density: 0.0019, wet: 1, night: 1, kerb: 0, exposure: 1.7, tone: [1.0, 0.99, 1.06],
+    sky: ['dusk', { gain: 0.13, tint: 0xa9b2e8, stars: 0.8, saturate: 1, ground: 0x05070d }], az: 0.6038, el: 32, sun: 0x8fa6ff, sunPower: 0.8, env: 1.35,
+    fog: 0x1d2547, density: 0.0021, wet: 1, night: 1, kerb: 0, exposure: 1.75, tone: [1.0, 0.99, 1.06],
   },
   mountain: {
-    sky: ['sunset', { gain: 0.3, tint: 0xffe2c8, saturate: 1.5, ground: 0x57443e }], az: 0.6047, el: 13, sun: 0xffc08a, sunPower: 4.8, env: 1.35,
-    fog: 0x9c8488, density: 0.0011, wet: 0, night: 0, kerb: 0, exposure: 1.65, tone: [1.02, 1.0, 0.98],
+    sky: ['sunset', { gain: 0.3, tint: 0xffe6cf, saturate: 1.35, ground: 0x57443e }], az: 0.6047, el: 13, sun: 0xffc08a, sunPower: 6.2, env: 2.0,
+    fog: 0xa98f8c, density: 0.001, glow: [1.5, 0.72, 0.3], wet: 0, night: 0, kerb: 0, exposure: 1.7, tone: [1.03, 1.0, 0.95],
   },
   coast: {
     sky: ['day', { gain: 0.95, tint: 0xffffff, saturate: 1.2, ground: 0x6d8494 }], az: 0.595, el: 47, sun: 0xfff1dc, sunPower: 4.6, env: 0.9,
-    fog: 0xa9bfd2, density: 0.0007, wet: 0, night: 0, kerb: 1, exposure: 1.2, tone: [1.02, 1.01, 1.0],
+    fog: 0xa9c3dc, density: 0.0006, glow: [0.35, 0.3, 0.2], wet: 0, night: 0, kerb: 1, exposure: 1.2, tone: [1.02, 1.01, 1.0],
   },
 };
 
@@ -31,6 +31,13 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
 const fbm = (x, y, o = 5) => { let s = 0, a = 0.5; while (o--) { s += a * noise(x, y); x = x * 2.03 + 11.3; y = y * 2.03 + 5.7; a *= 0.5; } return s; };
 const ridge = (x, y, o = 5) => { let s = 0, a = 0.55; while (o--) { const n = 1 - Math.abs(noise(x, y) * 2 - 1); s += a * n * n; x = x * 2.1 + 3.1; y = y * 2.1 + 7.7; a *= 0.46; } return s; };
+
+// Haze that brightens toward the sun.
+const scatter = (sh, world) => {
+  Object.assign(sh.uniforms, { sunD: { value: world.sunDir }, sunG: { value: new T.Vector3(...(world.theme.glow || [0, 0, 0])) } });
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 sunD,sunG;').replace('#include <fog_fragment>', `float fF=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);vec3 fD=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+sunG*pow(max(dot(fD,sunD),0.),6.),fF);`);
+};
 
 export class World {
   static async create(track, quality, progress = () => {}) {
@@ -56,7 +63,7 @@ export class World {
     this.bottles();
     this.gantry();
     await tick(0.55);
-    if (this.kind === 'city') this.city(); else { this.terrain(); await tick(0.75); this.trees(); if (this.kind === 'coast') this.coast(); else this.rocks(); }
+    if (this.kind === 'city') this.city(); else { this.terrain(); await tick(0.75); this.trees(); if (this.kind === 'coast') this.coast(); else { this.rocks(); this.grass(); } }
     await tick(0.9);
   }
 
@@ -127,6 +134,7 @@ export class World {
     const mat = new T.Matrix3().setUvTransform(0, 0, 1 / 5, 1 / 5, 0, 0, 0);
     for (const x of [asphalt, asphaltN]) { x.matrixAutoUpdate = false; x.matrix.copy(mat); }
     m.onBeforeCompile = (sh) => {
+      scatter(sh, this);
       Object.assign(sh.uniforms, { H: { value: H }, lampGap: { value: this.lampGap }, wet: { value: th.wet }, night: { value: th.night }, kerb: { value: th.kerb }, len: { value: t.length } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 extra;varying vec2 vR;varying vec2 vE;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvR=uv;vE=extra;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -143,12 +151,12 @@ export class World {
         float kb=kerb*smoothstep(.0028,.005,abs(vE.y))*step(H-.78,abs(vR.x));
         float st=smoothstep(-.06,.06,sin(vR.y*3.14159/1.6));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.55,.02,.02),vec3(.75),st),kb*.95);
         float s0=min(vR.y,len-vR.y);if(s0<1.6){vec2 q=floor(vec2(vR.x/.8,(vR.y<len*.5?vR.y:vR.y-len)/.8));diffuseColor.rgb=mix(vec3(.02),vec3(.8),mod(q.x+q.y,2.));}
-        gWet=wet*clamp(smoothstep(.75,1.15,big*.55+big2*.45)*.8+.2,0.,1.);diffuseColor.rgb*=1.-.45*gWet;`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor-rub*.25,.09,gWet);')
-        .replace('#include <normal_fragment_maps>', 'vec3 nBase=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nBase,gWet*.93));')
+        gWet=wet*clamp(smoothstep(.5,1.35,big*.55+big2*.45)*.4+.55,0.,1.);diffuseColor.rgb*=1.-.45*gWet;`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor-rub*.25,.1,gWet);')
+        .replace('#include <normal_fragment_maps>', 'vec3 nBase=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nBase,.25+gWet*.7));')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if(night>.5){float z=(fract(vR.y/lampGap+.5)-.5)*lampGap;float sd=mod(floor(vR.y/lampGap+.5),2.)<.5?1.:-1.;
-        float pool=exp(-(z*z/150.+sq(vR.x-sd*H*.45)/70.));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.58)*pool*2.2;
+        float pool=exp(-(z*z/150.+sq(vR.x-sd*H*.45)/70.));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.87,.72)*pool*2.6;
         vec3 vd=normalize(vViewPosition);float gl=clamp(1.-abs(dot(vd,nBase)),0.,1.);gl*=gl*gl;totalEmissiveRadiance+=vec3(1.,.72,.42)*gWet*gl*exp(-(z*z/420.+sq(vR.x-sd*(H-1.5))/5.))*.75;}`);
     };
     this.mesh(g, m);
@@ -206,7 +214,7 @@ export class World {
 
   bottles() {
     const body = new T.CapsuleGeometry(0.3, 0.7, 6, 16), cap = new T.CylinderGeometry(0.13, 0.16, 0.25, 12).translate(0, 0.72, 0), n = this.track.bottles.length;
-    this.bottleMesh = [new T.InstancedMesh(body, new T.MeshStandardMaterial({ color: 0x0a4fd8, emissive: 0x1a7dff, emissiveIntensity: this.theme.night ? 0.9 : 0.4, metalness: 0.7, roughness: 0.18 }), n), new T.InstancedMesh(cap, new T.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 1, roughness: 0.25 }), n)];
+    this.bottleMesh = [new T.InstancedMesh(body, new T.MeshStandardMaterial({ color: 0x0b55e6, emissive: 0x0a5cff, emissiveIntensity: this.theme.night ? 0.8 : 0.12, metalness: 0.92, roughness: 0.16 }), n), new T.InstancedMesh(cap, new T.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 1, roughness: 0.25 }), n)];
     this.bottleAt = this.track.bottles.map((b) => this.place(b.s, b.lat, 1.0));
     for (const m of this.bottleMesh) { m.frustumCulled = false; this.scene.add(m); }
     this.tmp = new T.Object3D();
@@ -252,6 +260,7 @@ export class World {
     this.area = { x0, z0, w: (nx - 1) * cell, h: (nz - 1) * cell };
     const m = new T.MeshStandardMaterial({ roughness: 0.96 }), X = this.tex;
     m.onBeforeCompile = (sh) => {
+      scatter(sh, this);
       Object.assign(sh.uniforms, { gT: { value: X.grass }, rT: { value: X.rock }, sT: { value: X.sand || X.rock }, coast: { value: coast ? 1 : 0 } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;varying vec3 wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=position;wN=normal;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;varying vec3 wN;uniform sampler2D gT,rT,sT;uniform float coast;')
@@ -276,11 +285,22 @@ export class World {
     }
     const quads = [0, 1, 2].map((k) => new T.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY((k * Math.PI) / 3)), g = mergeGeometries(quads); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
     g.setAttribute('cell', new T.InstancedBufferAttribute(new Float32Array(col), 1));
-    const m = new T.MeshLambertMaterial({ map: this.tex.trees, alphaTest: 0.38, side: T.DoubleSide, color: coast ? 0xffffff : 0xc9d6bd });
+    const m = new T.MeshLambertMaterial({ map: this.tex.trees, alphaTest: 0.38, side: T.DoubleSide, color: coast ? 0xffffff : 0xffffff });
     const patch = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cell;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vec2((cell+.01+uv.x*.98)*.25,uv.y);'); };
-    m.onBeforeCompile = (sh) => { patch(sh); sh.uniforms.treeN = { value: new T.Vector3(0, 0.75, 0).addScaledVector(this.sunDir, 0.45).normalize() }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 treeN;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(treeN,0.)).xyz);'); };
+    m.onBeforeCompile = (sh) => { patch(sh); scatter(sh, this); sh.uniforms.treeN = { value: new T.Vector3(0, 0.75, 0).addScaledVector(this.sunDir, 0.45).normalize() }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 treeN;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(treeN,0.)).xyz);'); };
     const mesh = this.instances(g, m, list, { cast: this.quality.shadow >= 2048 });
     mesh.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: this.tex.trees, alphaTest: 0.4, side: T.DoubleSide }); mesh.customDepthMaterial.onBeforeCompile = patch;
+  }
+
+  // Grass tufts along the verge.
+  grass() {
+    const n = this.quality.trees >= 6000 ? 11000 : this.quality.trees >= 3000 ? 4500 : 0; if (!n) return;
+    const R = rng(33), H = this.track.half, list = [];
+    const map = canvas(256, 128, (x) => { const r = rng(5); x.lineCap = 'round'; for (let i = 0; i < 90; i++) { const a = 20 + r() * 216, h = 40 + r() * 78, l = (r() - 0.5) * 46; x.strokeStyle = `hsl(${62 + r() * 30},${34 + r() * 22}%,${28 + r() * 26}%)`; x.lineWidth = 2 + r() * 3; x.beginPath(); x.moveTo(a, 130); x.quadraticCurveTo(a, 128 - h * 0.6, a + l, 128 - h); x.stroke(); } });
+    for (let i = 0; i < n; i++) { const s = R() * this.track.length, e = 0.9 + R() ** 1.6 * 11, q = this.place(s, (R() < 0.5 ? -1 : 1) * (H + e)); if (fbm(q.x / 9, q.z / 9, 2) < 0.3) continue; const v = 0.6 + R() * 0.8, y = q.y + (e < 3 ? -0.1 * (e - 0.5) : -0.25 - (e - 3) * 0.383), h = this.height(q.x, q.z).y; list.push({ x: q.x, y: Math.max(y, h) - 0.04, z: q.z, ry: R() * 6.28, sx: v * 1.5, sy: v * 0.75, sz: v * 1.5, c: new T.Color().setHSL(0.16 + R() * 0.08, 0.25, 0.7 + R() * 0.25) }); }
+    const g = mergeGeometries([0, 1].map((k) => new T.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY((k * Math.PI) / 2))), a = g.attributes.normal; for (let i = 0; i < a.count; i++) a.setXYZ(i, 0, 1, 0);
+    const m = new T.MeshLambertMaterial({ map, alphaTest: 0.35, side: T.DoubleSide }); m.onBeforeCompile = (sh) => { scatter(sh, this); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(.13,.14,.05),vec3(.46,.42,.17),vMapUv.y)*(.8+.4*sampledDiffuseColor.g);').replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;'); };
+    this.instances(g, m, list, { receive: true });
   }
 
   rocks() {
@@ -320,12 +340,12 @@ export class World {
         vec2 e=seed.x<.35?vec2(.14,.2):seed.x<.7?vec2(.08,.3):vec2(.03,.24);float win=smoothstep(e.x-fw.x,e.x+fw.x,f.x)*(1.-smoothstep(1.-e.x-fw.x,1.-e.x+fw.x,f.x))*smoothstep(e.y-fw.y,e.y+fw.y,f.y)*(1.-smoothstep(1.-e.y*.6-fw.y,1.-e.y*.6+fw.y,f.y));
         float rnd=h2(id+floor(seed.yz*97.)+a1.x*31.);float fl=h2(vec2(id.y,floor(seed.y*91.)));float lit=step(.68+.2*seed.z,rnd)+step(.95,fl)*.6;lit=min(lit,1.);
         vec3 wc=mix(vec3(1.,.72,.42),vec3(.72,.86,1.),step(.62,fract(rnd*7.3+seed.y)));float room=.12+.88*pow(h2(id*3.1+seed.xy),2.2);
-        vec3 base=mix(vec3(.045,.05,.06),vec3(.11,.1,.095),seed.y);
+        vec3 base=mix(vec3(.09,.1,.13),vec3(.2,.19,.19),seed.y);
         if(roof){diffuseColor.rgb=vec3(.02);}else{diffuseColor.rgb=mix(base,vec3(.012,.016,.025),win);roughnessFactor=mix(.75,.12,win);
         vec3 em=wc*lit*room*win*(.55+.45*f.y);em=mix(em,wc*.07,far*.8);totalEmissiveRadiance+=em*.95;
         float crown=(1.-smoothstep(.1,.9,abs(oS.y-1.6-oP.y)))*step(.62,seed.z);vec3 cc=.5+.5*cos(6.283*(seed.x+vec3(0.,.33,.67)));totalEmissiveRadiance+=cc*cc*crown*3.2;
         float edge=step(.86,seed.y)*(1.-smoothstep(.1,.35,min(q.x,wd-q.x)));totalEmissiveRadiance+=cc.brg*edge*1.8;
-        totalEmissiveRadiance+=vec3(1.,.55,.25)*exp(-oP.y*.09)*.16;}`);
+        totalEmissiveRadiance+=mix(vec3(1.,.55,.25),cc,.5)*exp(-oP.y*.06)*.2;}`);
     };
     this.instances(geo, m, list);
     // Streets far below, drawn as a lit grid.

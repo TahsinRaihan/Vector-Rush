@@ -229,7 +229,10 @@ export class Vehicle {
     // With driving aid the slide leans toward the bend of the road, leaving steering free to place the car.
     const aid = this.assist ? 0.55 + this.assist * 0.5 : 0, off = angle(f.heading - path);
     const guide = aid * clamp((V * V * f.k) / grip - off * 2.2, -0.9, 0.9);
-    const lateral = grip * clamp(d * 0.36 * hold * (1 - aid) + this.steer * (0.64 - aid * 0.18) + guide, -1, 1) - this.edge() * 14;
+    let lateral = grip * clamp(d * 0.36 * hold * (1 - aid) + this.steer * (0.64 - aid * 0.18) + guide, -1, 1) - this.edge() * 14;
+    // Close to a barrier the slide settles parallel to it instead of running into it.
+    const side = sign(this.lat), near = aid ? clamp((abs(this.lat) - this.track.half + 7) / 3.5, 0, 1) : 0, along = V * V * f.k - off * 2.6 * grip;
+    if ((lateral - along) * side > 0) lateral += (along - lateral) * near;
     const ease = clamp(this.driftTime * 5, 0, 1);
     const omega = ((lateral + G * f.bank) / V) * ease + (1 - ease) * this.r;
     const newPath = path - omega * dt;

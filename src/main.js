@@ -134,7 +134,7 @@ class Game {
       const c = d.car, me = c === R.player, v = d.data; if (type === 'wreck') { this.fx.burst(c.x, c.y, c.z, c.u * Math.sin(c.heading), c.u * Math.cos(c.heading)); if (me) { S.event('crash'); cam.shake = 1; cam.orbit = 0; this.slow = 1.15; this.say('WRECKED', v.by ? `by ${v.by.name}` : ''); } else if (Math.abs(R.track.gap(c.s, R.player.s)) < 60) S.event('hit', 14); }
       if (type === 'bounce') this.fx.sparks(c.x, c.y + 0.1, c.z, c.u * Math.sin(c.heading) * 0.4, c.u * Math.cos(c.heading) * 0.4, 16);
       if (!me) continue;
-      if (type === 'nitro') { S.event('nitro', v); cam.shake = Math.max(cam.shake, 0.3 + v * 0.15); if (v > 1) this.say(NITRO[v].name, '', v === 3 ? '#c78bff' : '#ff8a3c'); this.tint(...(v === 3 ? [1.1, 0.5, 1.9] : v === 2 ? [1.8, 0.8, 0.4] : [0.4, 0.9, 1.8]), 0.5); }
+      if (type === 'nitro') { S.event('nitro', v); cam.shake = Math.max(cam.shake, 0.3 + v * 0.15); if (v > 1) this.say(NITRO[v].name, '', v === 3 ? '#c78bff' : '#ff8a3c'); this.tint(...(v === 3 ? [1.1, 0.5, 1.9] : v === 2 ? [1.8, 0.8, 0.4] : [0.4, 0.9, 1.8]), 0.2); }
       else if (type === 'shift') S.event('shift', v); else if (type === 'wall') { S.event('hit', v); cam.shake = Math.min(1, 0.3 + v * 0.03); } else if (type === 'launch') { if (v) S.event('nitro', 1); }
       else if (type === 'land') { S.event('land'); cam.shake = Math.min(0.9, 0.3 + v.impact * 0.04); if (v.gain) this.say(v.stunt === 'barrel' ? (v.turns > 1 ? 'DOUBLE BARREL ROLL' : 'BARREL ROLL') : v.stunt === 'spin' ? 'FLAT SPIN' : 'BIG AIR', `nitro +${v.gain}`, '#7fd0ff'); }
       else if (type === 'driftEnd' && v > 1.4) this.say(v > 3.2 ? 'PERFECT DRIFT' : 'GREAT DRIFT', `${v.toFixed(1)} s, nitro earned`);
@@ -162,7 +162,7 @@ class Game {
     const c = this.race.player, m = this.models[0]; this.camera.update(this.race, m, dt, this.time, live ? raw : 0.00001); m.body.visible = this.camera.mode !== 2 || c.wreck > 0 || c.finish > 0 || this.race.time < -0.6; for (const w of m.wheels) w.visible = m.body.visible;
     const eye = this.camera.cam.position; for (let i = 1; i < this.models.length; i++) { const o = this.models[i].root; if (o.visible && eye.distanceToSquared(o.position) < 9) o.visible = false; }
     this.world.update(this.time, this.camera.cam, c, m); if (live) this.reflections.update(this.world.scene, m.root); if (this.state === 'race') this.hud();
-    const f = this.flash; f[3] = Math.max(0, f[3] - raw * 1.4); u.tint.value.set(...f); const sp = Math.max(0, (c.u - 48) / 62); u.blur.value += ((c.wreck > 0 || c.finish ? 0 : sp * 0.5 + (c.boost ? 0.35 + c.boost * 0.12 : 0)) - u.blur.value) * Math.min(1, raw * 6);
+    const f = this.flash; f[3] = Math.max(0, f[3] - raw * 1.4); u.tint.value.set(...f); const sp = Math.max(0, (c.u - 48) / 62); u.blur.value += ((c.wreck > 0 || c.finish ? 0 : sp * 0.35 + (c.boost ? 0.28 + c.boost * 0.12 : 0)) - u.blur.value) * Math.min(1, raw * 6);
     this.post.render(this.world.scene, this.camera.cam, raw); this.sound.update(this.race, live && this.state === 'race'); if (this.finishAt > 0 && (this.finishAt -= raw) <= 0) this.results(); if (live) this.adapt(raw);
   }
 
