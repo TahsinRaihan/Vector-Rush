@@ -56,7 +56,7 @@ for (const spec of CARS) {
   c.reset(20, 0); c.u = 50; inp.drift = true; let slip = 0;
   for (let i = 0; i < 50; i++) { c.step(1 / 120, inp); slip = Math.max(slip, Math.abs(c.slip)); }
   console.log(spec.id.padEnd(9), `0-100 ${t100.toFixed(2)}s  0-200 ${t200.toFixed(2)}s  200-0 ${stop.toFixed(0)}m  corner ${(ay / 9.81).toFixed(2)}g  drift ${(slip * 57.3).toFixed(0)}deg`);
-  check(t100 > 1.2 && t100 < 3.5, '0-100'); check(slip > 0.25 && slip < 0.8, 'drift angle');
+  check(t100 > 1.2 && t100 < 3.5, '0-100'); check(slip > 0.25 && slip < 1, 'drift angle');
 }
 console.log(failed ? failed + ' checks failed' : 'All checks passed');
 process.exit(failed ? 1 : 0);

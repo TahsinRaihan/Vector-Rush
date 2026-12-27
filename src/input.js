@@ -12,16 +12,20 @@ export class Input {
   }
 
   bindTouch() {
-    const steer = document.getElementById('t-steer'), halves = steer.children;
-    const show = () => { halves[0].classList.toggle('on', this.touch.steer < 0); halves[1].classList.toggle('on', this.touch.steer > 0); };
-    // One pad for both directions, so a thumb can slide from left to right without lifting.
-    const move = (e) => { const b = steer.getBoundingClientRect(); this.touch.steer = e.clientX < b.left + b.width / 2 ? -1 : 1; show(); }, up = () => { this.touch.steer = 0; show(); };
+    const steer = document.getElementById('t-steer'), knob = document.getElementById('t-knob');
+    // Proportional pad: the distance from its center sets the steering angle, with full lock before the edge.
+    const show = (x) => { knob.style.transform = `translateX(${x}px)`; };
+    const move = (e) => { const b = steer.getBoundingClientRect(), r = b.width * 0.36, x = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / r)), a = Math.abs(x); this.touch.steer = a < 0.08 ? 0 : Math.sign(x) * ((a - 0.08) / 0.92) ** 0.85; show(x * r); }, up = () => { this.touch.steer = 0; show(0); };
     steer.addEventListener('pointerdown', (e) => { steer.setPointerCapture(e.pointerId); move(e); }); steer.addEventListener('pointermove', (e) => { if (steer.hasPointerCapture(e.pointerId)) move(e); }); steer.addEventListener('lostpointercapture', up);
     for (const n of ['drift', 'nitro']) { const b = document.getElementById('t-' + n), set = (v) => { this.touch[n] = v; b.classList.toggle('on', v); }; b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); set(true); }); b.addEventListener('lostpointercapture', () => set(false)); }
     addEventListener('contextmenu', (e) => isTouch() && e.preventDefault());
   }
 
   async enableTilt() { const D = window.DeviceOrientationEvent; if (!D) return false; if (D.requestPermission) { try { return (await D.requestPermission()) === 'granted'; } catch { return false; } } return true; }
+  rumble(strong, weak, ms) {
+    const p = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g?.connected) : null;
+    if (p?.vibrationActuator?.playEffect) p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); else if (isTouch()) navigator.vibrate?.(Math.min(120, ms / 2));
+  }
   clear() { this.down.clear(); Object.assign(this.touch, { steer: 0, drift: false, nitro: false }); }
   held(n) { return KEYS[n].some((k) => this.down.has(k)); }
 

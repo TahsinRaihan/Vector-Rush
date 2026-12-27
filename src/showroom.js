@@ -39,17 +39,19 @@ export class Showroom {
     return rt.texture;
   }
 
-  model(i) {
-    if (!this.models.has(i)) this.models.set(i, new CarModel(CARS[i], { hero: true, lights: true }));
-    return this.models.get(i);
-  }
-
-  select(i, paint) {
-    if (this.current) { this.pivot.remove(this.current.root); }
-    this.current = this.model(i); this.current.setPaint(paint ?? CARS[i].paint);
+  // Models load on demand; the previous car stays on the turntable until the next one is ready.
+  async select(i, paint) {
+    this.want = i;
+    if (!this.models.has(i)) { await CarModel.load(CARS[i], 0); if (!this.models.has(i)) this.models.set(i, new CarModel(CARS[i], { lod: 0, lights: true })); }
+    if (this.want !== i) return;
+    if (this.current) this.pivot.remove(this.current.root);
+    this.current = this.models.get(i); this.current.setPaint(paint ?? CARS[i].paint);
     this.current.root.position.set(0, 0, 0); this.current.root.rotation.set(0, 0, 0);
     this.pivot.add(this.current.root); this.enter = 0;
   }
+
+  // Fetches the neighboring cars so browsing feels instant.
+  prefetch(i) { const n = CARS.length; for (const d of [1, n - 1]) CarModel.load(CARS[(i + d) % n], 0).catch(() => {}); }
 
   orbit(dx, dy) { this.angle -= dx * 0.008; this.tiltY = T.MathUtils.clamp(this.tiltY + dy * 0.004, -0.28, 0.6); this.idle = 3; }
 

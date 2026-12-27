@@ -134,7 +134,7 @@ export class Race {
     const err = -angle(Math.atan2(dx, dz) - path);
     // Convert the arc through the look-ahead point into the steering fraction that produces it.
     const arc = (2 * sin(err)) / Math.hypot(dx, dz);
-    const grip = c.spec.mu * (9.81 + min(14, 0.0024 * c.u * c.u));
+    const grip = c.spec.mu * (9.81 + c.down(c.u));
     inp.steer = clamp((arc * max(60, c.u * c.u)) / grip * 1.05 + (arc * c.u - c.r) * 0.35, -1, 1);
     const target = min(ai.cap ?? 999, t.safeSpeed(c.s, c.u, grip * 0.78 * ai.pace, 16) * (0.97 + 0.03 * ai.pace));
     inp.gas = c.u < target ? 1 : 0;

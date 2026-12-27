@@ -9,7 +9,7 @@ export class RaceCamera {
 
   update(race, model, dt, time, rawDt) {
     const c = race.player, cam = this.cam, r = model.root.position, portrait = cam.aspect < 1;
-    const h = model.root.rotation.y, path = c.u > 6 && c.wreck <= 0 ? h - c.slip * 0.55 : h;
+    const h = model.root.rotation.y, path = c.u > 6 && c.wreck <= 0 ? h - c.slip * (c.drift ? 0.88 : 0.55) : h;
     if (this.yaw === null) { this.yaw = path; this.y = r.y; }
     this.yaw += angle(path - this.yaw) * (1 - Math.exp(-(c.grounded ? 7.5 : 4) * dt)); this.y = damp(this.y, r.y, c.grounded ? 22 : 7, dt);
     this.shake = Math.max(0, this.shake - rawDt * 2.2); this.kick = damp(this.kick, c.boost ? (c.boost === 3 ? 1.5 : 1) : 0, c.boost ? 5 : 2.2, dt);
@@ -25,9 +25,9 @@ export class RaceCamera {
     } else if (this.mode === 2) {
       const f = Math.sin(h), g = Math.cos(h); cam.position.set(r.x + f * 0.75 + j(61) * 0.4, r.y + 1.12 + model.body.position.y + j(53) * 0.4, r.z + g * 0.75); this.look.set(r.x + f * 20, r.y + 0.9 + c.pitch * 18, r.z + g * 20); fov += 8; roll = -c.bankAngle - c.ay * 0.0006;
     } else {
-      this.orbit = 0; const close = this.mode === 1, d = (close ? 4.7 : 5.7) + sp * 0.7 + this.kick * 0.55 + (c.grounded ? 0 : 1), up = (close ? 1.5 : 1.85) + (c.grounded ? 0 : 0.5) + (portrait ? 0.5 : 0), side = c.slip * 1.5;
+      this.orbit = 0; const close = this.mode === 1, d = (close ? 4.7 : 5.7) + sp * 0.7 + this.kick * 0.55 + (c.grounded ? 0 : 1), up = (close ? 1.5 : 1.85) + (c.grounded ? 0 : 0.5) + (portrait ? 0.5 : 0), side = (this.swing = damp(this.swing || 0, c.slip * 1.15 - c.steer * 0.22, 5, dt));
       const slope = Math.max(-0.12, Math.min(0.12, c.grounded ? c.pitch : 0)); this.slope = damp(this.slope || 0, slope, 5, dt);
-      cam.position.set(r.x - s * d - k * side + j(47), this.y + up - this.slope * d + j(59), r.z - k * d + s * side + j(53)); this.look.set(r.x + s * 10, this.y + 0.95 + this.slope * 10, r.z + k * 10); roll = c.steer * 0.012 + c.slip * 0.09 - c.bankAngle * 0.5;
+      cam.position.set(r.x - s * d - k * side + j(47), this.y + up - this.slope * d + j(59), r.z - k * d + s * side + j(53)); this.look.set(r.x + s * 10, this.y + 0.95 + this.slope * 10, r.z + k * 10); fov += Math.abs(c.slip) * 9; roll = c.steer * 0.016 + c.slip * 0.1 - c.bankAngle * 0.5;
     }
     this.roll = damp(this.roll, roll, 6, dt); this.fov = race.time < 0 ? fov : damp(this.fov, fov, 5, rawDt); cam.fov = this.fov; cam.up.set(0, 1, 0); cam.lookAt(this.look); cam.rotateZ(this.roll); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }

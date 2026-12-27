@@ -29,10 +29,10 @@ Vector Rush is a 3D arcade racing game that runs in the browser on desktop and m
 - **Stunts:** ramp jumps, barrel rolls, and flat spins
 - **Contact:** barrier crashes, car-to-car collisions, and takedowns
 - **Rivals:** seven opponents with three difficulty levels
-- **Graphics:** image-based lighting, dynamic shadows, reflective paint, wet asphalt, motion blur, bloom, smoke, sparks, and tire marks
+- **Graphics:** image-based lighting, dynamic shadows, paint that reflects the surroundings live, wet asphalt, motion blur, bloom, smoke, sparks, and tire marks
 - **Performance:** automatic quality selection, with resolution that adapts to keep the frame rate steady
-- **Input:** keyboard, touch, tilt, and gamepad
-- **Garage:** five cars and ten paint colors
+- **Input:** keyboard, proportional touch steering, tilt, and gamepad, with adjustable steering response and vibration
+- **Garage:** eight cars, from hypercars to a Formula 1 car, and ten paint colors
 - **Saved progress:** settings and best laps are stored in the browser
 
 ## Controls
@@ -44,7 +44,7 @@ Vector Rush is a 3D arcade racing game that runs in the browser on desktop and m
 | Steer | `A` / `D` or `Left` / `Right` |
 | Accelerate | `W` or `Up` |
 | Brake | `S` or `Down` |
-| Drift | `Space` while steering |
+| Drift | Tap or hold `Space` while steering |
 | Nitro | `Shift`, `E`, or `N` |
 | Change camera | `C` |
 | Reset car | `R` |
@@ -53,7 +53,7 @@ Vector Rush is a 3D arcade racing game that runs in the browser on desktop and m
 
 ### Touch
 
-The car accelerates automatically. Steer with the pad on the left, and use the **Drift** and **Nitro** buttons on the right. Holding **Drift** while driving straight brakes. Tilt steering and the automatic throttle can be changed in **Settings**.
+The car accelerates automatically. Slide a thumb on the pad on the left to steer by any amount, and use the **Drift** and **Nitro** buttons on the right. Holding **Drift** while driving straight brakes. Tilt steering and the automatic throttle can be changed in **Settings**.
 
 ### Gamepad
 
@@ -80,6 +80,10 @@ A second press outside the highlighted zone switches nitro off and saves what is
 
 Refill the bar by drifting, following closely behind a rival, landing jumps and stunts, wrecking rivals, and collecting blue bottles.
 
+### Drifting
+
+Tap **Drift** while turning to break the rear loose, then hold the steering into the bend to keep the slide going. Holding **Drift** gives the widest angle. Steer further in to tighten the line, or steer out to straighten up. With **Drift** held, flicking the wheel the other way swaps the slide to the opposite side.
+
 ### Ramps
 
 - **Orange ramps** launch the car into a jump. Steer hard at takeoff to add a flat spin.
@@ -93,13 +97,16 @@ Hit a rival hard, or while using nitro, to wreck them and gain nitro. A fast, di
 
 | Car | Character | Top speed | Acceleration | Handling | Nitro |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Aurelia GT-R7 | Balanced grand tourer | 356 km/h | 94 | 92 | 92 |
-| Kestrel V16 Longtail | Top speed specialist | 392 km/h | 90 | 86 | 97 |
-| Vortex RS Track | Maximum cornering grip | 338 km/h | 97 | 100 | 88 |
-| Solenne P-One | Hybrid acceleration | 364 km/h | 99 | 94 | 95 |
-| Nocturne Prototype LM | Endurance prototype | 378 km/h | 96 | 98 | 100 |
+| Bugatti Veyron Super Sport | Top speed specialist | 408 km/h | 95 | 87 | 97 |
+| Lamborghini Sesto Elemento | Featherweight V10 | 350 km/h | 99 | 97 | 92 |
+| Lamborghini Huracán | Balanced all-rounder | 342 km/h | 95 | 95 | 94 |
+| Audi R8 | All-wheel-drive stability | 330 km/h | 92 | 96 | 95 |
+| Porsche 959 | Rear-engined legend | 324 km/h | 90 | 92 | 100 |
+| Chevrolet Corvette Stingray | Front-engined drifter | 328 km/h | 91 | 90 | 96 |
+| Koenigsegg Gemera | Hybrid megacar | 396 km/h | 98 | 89 | 96 |
+| Formula 1 Grand Prix | Open-wheel downforce | 372 km/h | 100 | 100 | 88 |
 
-Top speeds are without nitro. All cars, manufacturers, and sponsors in the game are fictional.
+Top speeds are without nitro, and all figures are tuned for the game. Each car also has its own drift angle, downforce, and engine note.
 
 ## Circuits
 
@@ -158,14 +165,15 @@ src/
   physics.js        Vehicle dynamics, drift, stunts, and nitro
   race.js           Race rules, rivals, and collisions
   world.js, sky.js  Circuit scenery, terrain, and sky
-  carModel.js       Car shapes, paint, and animation
+  carModel.js       Car assembly, paint, and animation
+  reflections.js    Live reflections on the player's car
   showroom.js       Garage scene
   post.js, fx.js    Post-processing, smoke, sparks, and tire marks
   camera.js         Race cameras
   audio.js          Synthesized sound
   input.js          Keyboard, touch, tilt, and gamepad input
   assets.js         Asset loading
-assets/             Car model, skies, textures, and fonts
+assets/             Car models, skies, textures, and fonts
 vendor/three/       Three.js r170
 tests/              Simulation tests
 legacy/             The original single-file version of the game
@@ -173,4 +181,6 @@ legacy/             The original single-file version of the game
 
 ## Credits
 
-The car model is based on [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group GmbH, licensed under CC BY 4.0. Skies, textures, and trees are from [Poly Haven](https://polyhaven.com). See [CREDITS.md](CREDITS.md) for all sources, licenses, and changes.
+Car models are by andikapratamaw, sangam04, 20arch05, IPfuentes, Alexios_Apokaukos, harrisondorn, Desiccated_Lemon, and spsvision, licensed under CC BY 4.0 and modified for the game. Skies, textures, and trees are from [Poly Haven](https://polyhaven.com). See [CREDITS.md](CREDITS.md) for all sources, licenses, and changes.
+
+Car names, shapes, and badges belong to their respective owners. This is an independent fan project, not affiliated with or endorsed by any manufacturer or racing series.

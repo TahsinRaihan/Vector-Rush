@@ -36,10 +36,10 @@ export class Effects {
   }
 
   car(c, model, dt, near) {
-    const s = Math.sin(c.heading), k = Math.cos(c.heading), vx = c.u * s - c.v * k, vz = c.u * k + c.v * s, slide = c.grounded && c.wreck <= 0 ? Math.max(c.drift ? 0.8 : 0, Math.min(1, Math.abs(c.slip) * 4 - 0.35), c.braking && c.u > 22 ? 0.35 : 0, c.throttle && c.u < 11 && c.u > 1 ? 0.7 : 0) : 0;
+    const s = Math.sin(c.heading), k = Math.cos(c.heading), vx = c.u * s - c.v * k, vz = c.u * k + c.v * s, slide = c.grounded && c.wreck <= 0 ? Math.max(c.drift ? 0.55 + Math.min(0.7, Math.abs(c.slip) * 1.1) : 0, Math.min(1, Math.abs(c.slip) * 4 - 0.35), c.braking && c.u > 22 ? 0.35 : 0, c.throttle && c.u < 11 && c.u > 1 ? 0.7 : 0) : 0;
     for (const e of [-1, 1]) {
-      const x = c.x - s * 1.35 - k * 0.85 * e, z = c.z - k * 1.35 + s * 0.85 * e;
-      if (slide > 0.15) { this.mark(c.index * 2 + (e > 0 ? 1 : 0), x, c.y - c.bankAngle * 0.85 * e, z, -k, s, 0.27, slide); if (near && Math.random() < dt * 62 * slide) this.smoke(x, c.y, z, vx, vz, slide); } else this.trails.delete(c.index * 2 + (e > 0 ? 1 : 0));
+      const back = model.mount[2].z, w = model.mount[2].x, x = c.x + s * back - k * w * e, z = c.z + k * back + s * w * e;
+      if (slide > 0.15) { this.mark(c.index * 2 + (e > 0 ? 1 : 0), x, c.y - c.bankAngle * 0.85 * e, z, -k, s, 0.27, slide); if (near && Math.random() < dt * 80 * slide) this.smoke(x, c.y, z, vx, vz, slide); } else this.trails.delete(c.index * 2 + (e > 0 ? 1 : 0));
     }
     if (near && c.scrape > 0.3 && c.u > 8) { const e = c.scrapeSide || 1; this.sparks(c.x - k * 1.05 * e + s * (Math.random() * 3 - 1.5), c.y + 0.4 + Math.random() * 0.3, c.z + s * 1.05 * e + k * (Math.random() * 3 - 1.5), vx, vz, 3); }
     if (near && c.boost && Math.random() < dt * 45) { const col = c.boost === 3 ? [3, 1, 6] : c.boost === 2 ? [6, 2, 0.5] : [0.6, 2, 6]; this.spawn({ x: c.x - s * 2.6, y: c.y + 0.4, z: c.z - k * 2.6, vx: vx * 0.93 + (Math.random() - 0.5) * 2, vy: Math.random() * 1.5, vz: vz * 0.93 + (Math.random() - 0.5) * 2, size: 0.07, add: 1, life: 0.35, r: col[0], gr: col[1], b: col[2] }); }

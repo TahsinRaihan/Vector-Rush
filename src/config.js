@@ -1,38 +1,16 @@
 // Vehicle and circuit definitions. All balance values live here.
 
-// body: [length, tail length, width, roof height, nose drop, ride height] multipliers used to reshape the base model.
-// kit: aero parts added by carModel.js.
+// id: model files in assets/cars. mu: tire grip. aero: downforce. slide: how readily the rear steps out.
+// exhaust: [side offset, height, distance forward from the rear bumper].
 export const CARS = [
-  {
-    id: 'aurelia', make: 'Aurelia', name: 'GT-R7', tag: 'Balanced grand tourer',
-    top: 356, accel: 94, grip: 92, nitro: 92, power: 850, mu: 1.98, boost: 1.0,
-    paint: 0xb80a0e, paint2: 0x0b0c0f, accent: 0x7a0606, rim: 0x16181c, caliper: 0xffb400,
-    body: { len: 1, tail: 1, wide: 1, roof: 1, nose: 0 }, kit: { wing: 'low', splitter: 1, canard: 0 },
-  },
-  {
-    id: 'kestrel', make: 'Kestrel', name: 'V16 Longtail', tag: 'Top speed specialist',
-    top: 392, accel: 90, grip: 86, nitro: 97, power: 900, mu: 1.88, boost: 1.06,
-    paint: 0x0a2f8f, paint2: 0x05070d, accent: 0x9aa4b5, rim: 0xb9c0ca, caliper: 0x2aa8ff,
-    body: { len: 1.03, tail: 1.2, wide: 1.0, roof: 0.96, nose: -0.02 }, kit: { wing: 'tail', splitter: 0, canard: 0 },
-  },
-  {
-    id: 'vortex', make: 'Vortex', name: 'RS Track', tag: 'Maximum cornering grip',
-    top: 338, accel: 97, grip: 100, nitro: 88, power: 840, mu: 2.14, boost: 0.98,
-    paint: 0x5fbf0a, paint2: 0x0a0b0c, accent: 0x111214, rim: 0x0d0e10, caliper: 0xf4f4f4,
-    body: { len: 0.96, tail: 0.95, wide: 1.05, roof: 1.05, nose: 0 }, kit: { wing: 'gt', splitter: 1, canard: 1 },
-  },
-  {
-    id: 'solenne', make: 'Solenne', name: 'P-One', tag: 'Hybrid acceleration',
-    top: 364, accel: 99, grip: 94, nitro: 95, power: 910, mu: 2.0, boost: 1.03,
-    paint: 0xe06a00, paint2: 0x0b0b0d, accent: 0x2a2a2e, rim: 0x2b2f36, caliper: 0xff5a00,
-    body: { len: 1.0, tail: 1.06, wide: 1.03, roof: 0.93, nose: -0.03 }, kit: { wing: 'mid', splitter: 1, canard: 0 },
-  },
-  {
-    id: 'nocturne', make: 'Nocturne', name: 'Prototype LM', tag: 'Endurance prototype',
-    top: 378, accel: 96, grip: 98, nitro: 100, power: 900, mu: 2.08, boost: 1.05,
-    paint: 0x9aa0a8, paint2: 0x08090b, accent: 0x36e0ff, rim: 0x08090b, caliper: 0x36e0ff,
-    body: { len: 1.05, tail: 1.14, wide: 1.07, roof: 0.9, nose: -0.04 }, kit: { wing: 'gt', splitter: 1, canard: 1, fin: 1, scoop: 1 },
-  },
+  { id: 'veyron', make: 'Bugatti', name: 'Veyron Super Sport', tag: 'Top speed specialist', top: 408, accel: 95, grip: 87, nitro: 97, power: 930, mu: 1.9, aero: 1, slide: 0.95, boost: 1.05, tune: 0.8, paint: 0x0a2f8f, exhaust: [0.16, 0.33, 0.06] },
+  { id: 'sesto', make: 'Lamborghini', name: 'Sesto Elemento', tag: 'Featherweight V10', top: 350, accel: 99, grip: 97, nitro: 92, power: 880, mu: 2.08, aero: 1.1, slide: 1.05, boost: 1, tune: 1.12, paint: 0x3b3f45, exhaust: [0.12, 0.42, 0.1] },
+  { id: 'huracan', make: 'Lamborghini', name: 'Huracán', tag: 'Balanced all-rounder', top: 342, accel: 95, grip: 95, nitro: 94, power: 850, mu: 2.04, aero: 1, slide: 1, boost: 1.02, tune: 1.1, paint: 0xf07a00, exhaust: [0.42, 0.26, 0.02] },
+  { id: 'r8', make: 'Audi', name: 'R8', tag: 'All-wheel-drive stability', top: 330, accel: 92, grip: 96, nitro: 95, power: 820, mu: 2.06, aero: 0.95, slide: 0.88, boost: 1.04, tune: 1.05, paint: 0xd9dde2, exhaust: [0.62, 0.3, 0.03] },
+  { id: 'p959', make: 'Porsche', name: '959', tag: 'Rear-engined legend', top: 324, accel: 90, grip: 92, nitro: 100, power: 800, mu: 1.98, aero: 0.85, slide: 1.18, boost: 1.1, tune: 0.92, paint: 0xb0141a, exhaust: [0.5, 0.24, 0.05] },
+  { id: 'corvette', make: 'Chevrolet', name: 'Corvette Stingray', tag: 'Front-engined drifter', top: 328, accel: 91, grip: 90, nitro: 96, power: 815, mu: 1.95, aero: 0.85, slide: 1.25, boost: 1.05, tune: 0.72, paint: 0x7a0608, exhaust: [0.14, 0.32, 0.02] },
+  { id: 'gemera', make: 'Koenigsegg', name: 'Gemera', tag: 'Hybrid megacar', top: 396, accel: 98, grip: 89, nitro: 96, power: 940, mu: 1.93, aero: 0.95, slide: 0.98, boost: 1.04, tune: 0.88, paint: 0x5c6672, exhaust: [0.3, 0.36, 0.05] },
+  { id: 'formula', make: 'Formula 1', name: 'Grand Prix', tag: 'Open-wheel downforce', top: 372, accel: 100, grip: 100, nitro: 88, power: 960, mu: 2.2, aero: 1.7, slide: 0.8, boost: 0.98, tune: 1.5, paint: 0x0a55c4, open: true, lamp: [0.02, 0.36], exhaust: [0.05, 0.42, 0.45] },
 ];
 
 export const RIVALS = ['Nova', 'Kairo', 'Vega', 'Axel', 'Lyra', 'Orion', 'Juno'];

@@ -4,7 +4,8 @@ import { TRACKS, CARS } from '../src/config.js';
 import { Race } from '../src/race.js';
 
 let failed = 0;
-for (const cfg of TRACKS) for (const [level, assist] of [[0, 0.35], [1, 0.35], [1, 0.6], [2, 0.35]]) {
+const only = process.argv[2];
+for (const cfg of TRACKS.filter((t) => !only || t.id === only)) for (const [level, assist] of [[0, 0.35], [1, 0.35], [1, 0.6], [2, 0.35]]) {
   const t = new Track(cfg), race = new Race(t, level % CARS.length, { level, assist }), c = race.player, queue = [], n = {};
   const live = { steer: 0, gas: 1, brake: 0, drift: false, nitro: false }; let hold = 0, next = 0;
   while (race.time < 300 && !race.done) {

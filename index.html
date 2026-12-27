@@ -48,6 +48,7 @@
     <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
     <canvas id="map" width="300" height="300"></canvas>
     <div id="msg" aria-live="polite"></div>
+    <div id="drift"><b></b><span></span></div>
     <div id="count"></div>
     <div id="dash">
       <svg viewBox="0 0 220 220"><path class="arc" d="M45 175A92 92 0 1 1 175 175" pathLength="100"/><path id="rpm" class="arc live" d="M45 175A92 92 0 1 1 175 175" pathLength="100"/></svg>
@@ -55,7 +56,7 @@
     </div>
     <div id="nitro"><i></i><em></em><span>NITRO</span></div>
     <div id="touch">
-      <div id="t-steer"><div>&#9664;</div><div>&#9654;</div></div>
+      <div id="t-steer"><i>&#9664;</i><b id="t-knob"></b><i>&#9654;</i></div>
       <div id="t-right"><div id="t-drift">DRIFT<small>BRAKE</small></div><div id="t-nitro">NITRO</div></div>
     </div>
   </section>

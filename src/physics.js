@@ -29,6 +29,7 @@ export class Vehicle {
     this.vmax = spec.top / 3.6;
     this.powerScale = 1;
     this.assist = 0;
+    this.sens = 1;
     this.reset(0, 0);
   }
 
@@ -38,7 +39,7 @@ export class Vehicle {
       x: q.x, y: q.y, z: q.z, s: this.track.wrap(s), lat, heading: q.heading,
       u: 0, v: 0, r: 0, vy: 0, steer: 0, delta: 0, ax: 0, ay: 0, gear: 1, rpm: 0.15, shift: 0,
       grounded: true, airTime: 0, airTotal: 0, stunt: '', roll: 0, spin: 0, flipDir: 1,
-      drift: 0, driftTime: 0, driftHold: 1, slip: 0, beta: 0,
+      drift: 0, driftTime: 0, driftHold: 1, slideAngle: 0, slideRate: 0, slip: 0, beta: 0,
       nitro: 40, boost: 0, boostTime: 0, boostFull: false, nitroHeld: false,
       wreck: 0, ghost: 0, tumble: null, pitch: q.slope, bankAngle: q.bank, braking: false, throttle: 0,
       draft: 0, hit: 0, land: 0, wallTime: 0, scrape: 0,
@@ -86,7 +87,7 @@ export class Vehicle {
       this.nitro -= NITRO[this.boost].use * dt;
       if (this.nitro <= 0) { this.nitro = 0; this.boost = 0; }
     }
-    this.steer = damp(this.steer, input.steer, input.steer ? 9 : 13, dt);
+    this.steer = damp(this.steer, input.steer, abs(input.steer) < 0.05 || input.steer * this.steer < 0 ? 18 : 12 * this.sens, dt);
     this.throttle = input.gas;
     this.braking = input.brake > 0 && this.u > 1;
 
@@ -123,6 +124,9 @@ export class Vehicle {
     return side * near * clamp(0.25 + out * 9, 0, 1) * (0.5 + this.assist);
   }
 
+  // Downforce per unit mass.
+  down(u) { const k = this.spec.aero; return min(14 * k, 0.0024 * k * u * u); }
+
   drag(u) { return ((this.spec.power * 1.02) / this.vmax ** 3) * u * abs(u); }
 
   engine(u) {
@@ -137,7 +141,7 @@ export class Vehicle {
   stepGrip(dt, input, f) {
     let { u, v, r } = this;
     const mu = this.spec.mu;
-    const down = min(14, 0.0024 * u * u);
+    const down = this.down(u);
     const latMax = mu * (G + down);
     // Steering range narrows with speed so full lock stays near peak grip instead of past it.
     const lock = min(0.52, atan((WHEELBASE * latMax) / max(36, u * u)) + 0.085);
@@ -189,48 +193,59 @@ export class Vehicle {
     this.slip = u > 7 ? atan2(v, u) : 0;
   }
 
+  // Tap or hold the handbrake while steering to break the rear loose. Holding the steering into the slide
+  // sustains it; countersteering or centering the wheel without the handbrake ends it.
   updateDrift(dt, input) {
-    const want = (input.drift || (input.brake > 0 && abs(input.steer) > 0.35)) && this.u > 21;
+    const brakeTurn = input.brake > 0 && abs(input.steer) > 0.35;
+    const pull = (input.drift || brakeTurn) && this.u > 15;
     if (!this.drift) {
-      if (want && abs(this.steer) > 0.25) {
-        this.drift = sign(this.steer);
+      if (pull && abs(input.steer) > 0.2) {
+        this.drift = sign(input.steer);
         this.driftTime = 0;
         this.driftHold = 1;
+        this.slideRate = 0;
+        this.slideAngle = this.drift * abs(this.slip) * 0.5;
         this.emit('drift');
       }
-    } else {
-      this.driftTime += dt;
-      this.addNitro(8.5 * this.driftHold * dt);
-      // Releasing the drift swings the nose back onto the travel direction before the tires hook up again.
-      const keep = want && this.speed > 18;
-      if (!keep && this.driftHold === 1 && this.driftTime > 0.8) this.emit('driftEnd', this.driftTime);
-      this.driftHold = keep ? min(1, this.driftHold + dt * 4) : this.driftHold - dt * 3.2;
-      if (this.driftHold <= 0) { this.drift = 0; this.v *= 0.5; }
+      return;
     }
+    this.driftTime += dt;
+    const into = this.steer * this.drift;
+    this.addNitro(12 * this.driftHold * clamp(abs(this.slip) / 0.5, 0.3, 1.3) * dt);
+    const keep = this.speed > 14 && (input.drift ? into > -0.75 : brakeTurn || (input.gas > 0 && into > 0.3 && abs(this.frame.k) > 0.0035));
+    if (!keep && this.driftHold === 1 && this.driftTime > 0.8) this.emit('driftEnd', this.driftTime);
+    this.driftHold = keep ? min(1, this.driftHold + dt * 4) : this.driftHold - dt * 3.4;
+    if (this.driftHold <= 0) { this.drift = 0; this.v *= 0.5; return; }
+    // Flicking the wheel the other way with the handbrake held swaps the slide direction.
+    if (input.drift && into < -0.7 && this.driftTime > 0.35) { this.drift = -this.drift; this.driftTime = 0.12; }
   }
 
-  // Assisted powerslide: the path curves with available grip while the body holds a slip angle.
+  // Powerslide: the travel path curves with available grip while the body swings on a sprung slip angle.
+  // Steering in deepens the angle and tightens the line, steering out opens both.
   stepDrift(dt, f) {
-    const V = this.speed, d = this.drift, hold = this.driftHold;
+    const V = this.speed, d = this.drift, hold = this.driftHold, into = this.steer * d;
     const path = this.heading - atan2(this.v, this.u);
-    const lateral = (this.spec.mu * 0.88 * (G + min(14, 0.0024 * V * V)) + 3) * clamp(d * 0.42 * hold + this.steer * 0.58, -1.0, 1.0) - this.edge() * 9;
-    const bank = G * f.bank;
-    const ease = clamp(this.driftTime * 4, 0, 1);
-    const omega = ((lateral + bank) / V) * ease + (1 - ease) * this.r;
+    const grip = this.spec.mu * 0.94 * (G + this.down(V)) + 3;
+    // With driving aid the slide leans toward the bend of the road, leaving steering free to place the car.
+    const aid = this.assist ? 0.55 + this.assist * 0.5 : 0, off = angle(f.heading - path);
+    const guide = aid * clamp((V * V * f.k) / grip - off * 2.2, -0.9, 0.9);
+    const lateral = grip * clamp(d * 0.36 * hold * (1 - aid) + this.steer * (0.64 - aid * 0.18) + guide, -1, 1) - this.edge() * 14;
+    const ease = clamp(this.driftTime * 5, 0, 1);
+    const omega = ((lateral + G * f.bank) / V) * ease + (1 - ease) * this.r;
     const newPath = path - omega * dt;
-    const beta = d * (0.36 + 0.2 * this.steer * d) * clamp(V / 30, 0.6, 1) * hold;
-    const target = newPath - beta;
+    const want = d * clamp(0.4 + 0.3 * into, 0.08, 0.78) * this.spec.slide * clamp(V / 26, 0.65, 1) * hold;
+    // A slightly underdamped spring gives the tail a quick swing out and a small settle.
+    this.slideRate += (70 * (want - this.slideAngle) - 12.5 * this.slideRate) * dt;
+    this.slideAngle = clamp(this.slideAngle + this.slideRate * dt, -0.95, 0.95);
     const old = this.heading;
-    this.heading += angle(target - this.heading) * (1 - Math.exp(-6.5 * dt));
+    this.heading = newPath - this.slideAngle;
     this.r = damp(this.r, -angle(this.heading - old) / dt, 20, dt);
-    const slide = abs(angle(this.heading - newPath));
-    const gas = this.engine(V) * 0.86 - this.drag(V);
-    const acc = gas - 13 * sin(slide) - G * f.slope;
-    const nv = max(12, V + acc * dt), rel = newPath - this.heading;
-    this.u = nv * cos(rel);
-    this.v = -nv * sin(rel);
+    const acc = this.engine(V) * (0.55 + 0.37 * this.throttle) - this.drag(V) - 7 * sin(abs(this.slideAngle)) - (this.braking ? 9 : 0) - G * f.slope;
+    const nv = max(10, V + acc * dt);
+    this.u = nv * cos(this.slideAngle);
+    this.v = -nv * sin(this.slideAngle);
     this.slip = atan2(this.v, this.u);
-    this.delta = damp(this.delta, this.slip * 0.9 + this.steer * 0.1, 10, dt);
+    this.delta = damp(this.delta, this.slip * 0.95 + this.steer * 0.12, 14, dt);
     this.ax = damp(this.ax, acc, 8, dt);
     this.ay = damp(this.ay, lateral, 8, dt);
   }
