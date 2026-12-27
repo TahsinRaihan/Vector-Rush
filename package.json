@@ -1,0 +1,9 @@
+{
+  "name": "vector-rush",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/sim.mjs",
+    "start": "python -m http.server 8000"
+  }
+}
