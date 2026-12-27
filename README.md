@@ -4,11 +4,11 @@ Vector Rush is a 3D arcade racing game that runs in the browser on desktop and m
 
 **[Play Vector Rush](https://tahsinraihan.github.io/Vector-Rush/)**
 
-![A red car wrecking a rival at Solaris Grand Prix](docs/solaris.webp)
+![A silver Audi R8 drifting through a bend at Solaris Grand Prix](docs/solaris.webp)
 
 | Garage | Neon Circuit | Alpine Canyon |
 | --- | --- | --- |
-| ![Garage with an orange car on a turntable](docs/garage.webp) | ![Night race through a lit city](docs/neon.webp) | ![Mountain race at sunset](docs/alpine.webp) |
+| ![Garage with a Koenigsegg Gemera on a mirrored floor](docs/garage.webp) | ![Koenigsegg Gemera drifting through a lit city at night](docs/neon.webp) | ![Orange Lamborghini Huracán drifting on a mountain road](docs/alpine.webp) |
 
 ## Contents
 

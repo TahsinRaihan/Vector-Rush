@@ -77,7 +77,7 @@ export class World {
     s.add(sun, sun.target);
     if (th.night) {
       const l = (this.lamp = new T.PointLight(0xffd2a0, 0, 26, 1.6)); s.add(l);
-      const h = (this.beam = new T.SpotLight(0xdfeaff, 420, 95, 0.42, 0.75, 1.5)); s.add(h, h.target);
+      const h = (this.beam = new T.SpotLight(0xdfeaff, 230, 95, 0.42, 0.75, 1.5)); s.add(h, h.target);
     }
   }
 
