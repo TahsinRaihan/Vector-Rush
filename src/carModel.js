@@ -207,9 +207,11 @@ export class CarModel {
       const s = new T.Sprite(new T.SpriteMaterial({ map: flare, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
       s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s;
     };
+    // Lamp glows fade out when seen from the wrong side.
+    const facing = (s, dir) => { const a = new T.Vector3(), b = new T.Vector3(); s.level = 1; s.onBeforeRender = (r, sc, cam) => { s.parent.getWorldDirection(a); b.setFromMatrixPosition(cam.matrixWorld).sub(s.getWorldPosition(this._v)).normalize(); s.material.opacity = s.level * smoothstep(a.dot(b) * dir, 0.05, 0.7); }; return s; };
     const zf = 2.34 * spec.body.len, zr = aero.wingZ - 0.3;
-    this.brakeGlow = [-1, 1].map((s) => glow(0xff1408, 0.9, s * 0.72, 0.74, zr));
-    this.headGlow = lights ? [-1, 1].map((s) => glow(0xcfe4ff, 1.7, s * 0.72, 0.6, zf)) : [];
+    this.brakeGlow = [-1, 1].map((s) => facing(glow(0xff1408, 0.9, s * 0.5, 0.8, zr + 0.12), -1));
+    this.headGlow = lights ? [-1, 1].map((s) => facing(glow(0xcfe4ff, 1.7, s * 0.72, 0.6, zf), 1)) : [];
     this.flames = [-1, 1].map((s) => {
       const g = new T.ConeGeometry(0.1, 1, 14, 6, true); g.translate(0, 0.5, 0); g.rotateX(-Math.PI / 2);
       const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color() }, t: { value: 0 } },
@@ -274,7 +276,7 @@ export class CarModel {
     this.wing.rotation.x = damp(this.wing.rotation.x, -up, 9, dt);
     this.wing.position.y = damp(this.wing.position.y, this.wingY + (brake ? 0.07 : 0), 9, dt);
     this.tail.emissiveIntensity = damp(this.tail.emissiveIntensity, brake ? 12 : 2.2, 25, dt);
-    for (const s of this.brakeGlow) s.material.opacity = brake ? 0.9 : 0.16;
+    for (const s of this.brakeGlow) s.level = brake ? 0.9 : 0.2;
     const b = c.boost, on = b > 0 || (c.shift > 0.05 && c.u > 30);
     const col = b === 3 ? 0xb44dff : b === 2 ? 0xff5a1f : b === 1 ? 0x3f9dff : 0xff8a30;
     for (const f of this.flames) {
