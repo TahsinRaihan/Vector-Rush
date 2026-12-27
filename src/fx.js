@@ -10,7 +10,7 @@ export class Effects {
     this.pos = A('position', 3); this.col = A('tint', 4); this.dat = A('data', 3);
     const mat = new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { px: { value: 600 } },
-      vertexShader: 'attribute vec4 tint;attribute vec3 data;varying vec4 c;varying vec3 d;uniform float px;void main(){c=tint;d=data;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(data.x*px/-p.z,420.);if(-p.z<1.2)gl_PointSize=0.;}',
+      vertexShader: 'attribute vec4 tint;attribute vec3 data;varying vec4 c;varying vec3 d;uniform float px;void main(){c=tint;d=data;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(data.x*px/-p.z,data.y>.5?px*.022:px*.7);if(-p.z<1.2)gl_PointSize=0.;}',
       fragmentShader: `varying vec4 c;varying vec3 d;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
         void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(d.y>.5){float a=smoothstep(1.,0.,r);gl_FragColor=vec4(c.rgb*a*a,0.);return;}
         float t=n(q*3.5+d.z)*.6+n(q*8.+d.z*2.)*.4;float a=smoothstep(1.,.15,r+(t-.5)*.7)*c.a;gl_FragColor=vec4(c.rgb*(.75+.5*t)*a,a);}`,
@@ -42,7 +42,7 @@ export class Effects {
       if (slide > 0.15) { this.mark(c.index * 2 + (e > 0 ? 1 : 0), x, c.y - c.bankAngle * 0.85 * e, z, -k, s, 0.27, slide); if (near && Math.random() < dt * 62 * slide) this.smoke(x, c.y, z, vx, vz, slide); } else this.trails.delete(c.index * 2 + (e > 0 ? 1 : 0));
     }
     if (near && c.scrape > 0.3 && c.u > 8) { const e = c.scrapeSide || 1; this.sparks(c.x - k * 1.05 * e + s * (Math.random() * 3 - 1.5), c.y + 0.4 + Math.random() * 0.3, c.z + s * 1.05 * e + k * (Math.random() * 3 - 1.5), vx, vz, 3); }
-    if (near && c.boost && Math.random() < dt * 80) { const col = c.boost === 3 ? [3, 1, 6] : c.boost === 2 ? [6, 2, 0.5] : [0.6, 2, 6]; this.spawn({ x: c.x - s * 2.6, y: c.y + 0.4, z: c.z - k * 2.6, vx: vx * 0.7 + (Math.random() - 0.5) * 3, vy: Math.random(), vz: vz * 0.7 + (Math.random() - 0.5) * 3, size: 0.14, add: 1, life: 0.3, r: col[0], gr: col[1], b: col[2] }); }
+    if (near && c.boost && Math.random() < dt * 45) { const col = c.boost === 3 ? [3, 1, 6] : c.boost === 2 ? [6, 2, 0.5] : [0.6, 2, 6]; this.spawn({ x: c.x - s * 2.6, y: c.y + 0.4, z: c.z - k * 2.6, vx: vx * 0.93 + (Math.random() - 0.5) * 2, vy: Math.random() * 1.5, vz: vz * 0.93 + (Math.random() - 0.5) * 2, size: 0.07, add: 1, life: 0.35, r: col[0], gr: col[1], b: col[2] }); }
     if (c.wreck > 0 && Math.random() < dt * 40) this.smoke(c.x, c.y + 0.6, c.z, vx * 0.5, vz * 0.5, 1.2);
   }
 

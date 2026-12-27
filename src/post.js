@@ -27,6 +27,9 @@ export class Post {
     this.composer = new EffectComposer(renderer, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }));
     this.pass = new RenderPass(new T.Scene(), new T.PerspectiveCamera());
     this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.32, 0.55, 1.0);
+    // Invalid pixels would spread across the frame through the blur chain, so drop them first.
+    const hp = this.bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = min( max( texel.rgb, vec3( 0.0 ) ), vec3( 40.0 ) ); if ( ! ( texel.r + texel.g + texel.b < 200.0 ) ) texel = vec4( 0.0 );');
+    if (!hp.fragmentShader.includes('200.0')) console.warn('Bloom guard was not applied');
     this.final = new ShaderPass(FINAL);
     for (const p of [this.pass, this.bloom, this.final]) this.composer.addPass(p);
     this.u = this.final.uniforms;

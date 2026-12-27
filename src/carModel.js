@@ -118,6 +118,24 @@ function aeroKit(spec) {
   return { carbon: mergeGeometries(carbon.map(strip)), paint: paint.length ? mergeGeometries(paint.map(strip)) : null, wing: mergeGeometries(wing.map(strip)), wingY: y, wingZ: tail + (k.wing === 'tail' ? 0.33 : 0.16) };
 }
 
+// Rear details projected onto the bodywork: light bar, grille, exhaust tips, and diffuser fins.
+const rearCache = new Map();
+function rearKit(spec, geo) {
+  if (rearCache.has(spec.id)) return rearCache.get(spec.id);
+  const ray = new T.Raycaster(), body = new T.Mesh(geo, new T.MeshBasicMaterial({ side: T.DoubleSide })), from = new T.Vector3(), dir = new T.Vector3(0, 0, 1);
+  const depth = (x, y) => { ray.set(from.set(x, y, -4), dir); const h = ray.intersectObject(body)[0]; return h ? h.point.z : null; };
+  const ribbon = (y0, y1, half, off, taper = 0) => {
+    const N = 40, pos = [], uv = [], idx = []; let last = null;
+    for (let i = 0; i <= N; i++) { const t = (i / N) * 2 - 1, x = t * half, k = taper * Math.abs(t) ** 3; const a = depth(x, y0 + k), b = depth(x, y1 - k); const z = [a ?? b ?? last, b ?? a ?? last]; last = z[0]; pos.push(x, y0 + k, z[0] - off, x, y1 - k, z[1] - off); uv.push(i / N, 0, i / N, 1); if (i < N) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const W = spec.body.wide, end = depth(0, 0.6) ?? -1.9, dark = [ribbon(0.46, 0.6, 0.74 * W, 0.012, 0.05)], metal = [];
+  for (const s of [-1, 1]) for (const d of [0, 0.15]) metal.push(at(new T.CylinderGeometry(0.058, 0.052, 0.2, 20, 1, true), s * (0.24 + d), 0.33, end + 0.02, Math.PI / 2));
+  for (let i = -3; i <= 3; i++) dark.push(at(new T.BoxGeometry(0.012, 0.13, 0.4), i * 0.2, 0.17, end + 0.2));
+  const kit = { light: ribbon(0.655, 0.685, 0.8 * W, 0.014), dark: mergeGeometries(dark.map(strip)), metal: mergeGeometries(metal.map(strip)), end };
+  rearCache.set(spec.id, kit); return kit;
+}
+
 const paintMaterial = (color, ao, rich) => rich
   ? new T.MeshPhysicalMaterial({ color, metalness: 0.62, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.025, aoMap: ao, aoMapIntensity: 1 })
   : new T.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.2, aoMap: ao });
@@ -179,7 +197,9 @@ export class CarModel {
       add(dark, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.4, aoMap: null }));
     }
     if (aero.paint) add(aero.paint, this.paint);
-    add(G('tail'), this.tail);
+    const rear = rearKit(spec, G('paint1'));
+    add(mergeGeometries([strip(G('tail')), strip(rear.light)]), this.tail);
+    add(mergeGeometries([colored(rear.dark, 0x07080a), colored(rear.metal, 0x8a8f96)]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.75, side: T.DoubleSide }));
     add(mergeGeometries([strip(G('head')), strip(G('signal'))]), this.head);
     const gl = add(G('glass'), glass); gl.renderOrder = 2;
 
@@ -198,7 +218,7 @@ export class CarModel {
       : [[mergeGeometries([colored(W('rim1'), spec.rim), colored(W('rim2'), 0x9aa0a8), colored(W('disc'), 0x55585c), colored(W('tireside'), 0x0b0b0c), colored(W('tiretread'), 0x08080a)]), wm({ vertexColors: true, metalness: 0.5, roughness: 0.42 })]];
     this.wheels = sets.map(([g, m]) => { const im = new T.InstancedMesh(g, m, 4); im.frustumCulled = false; im.castShadow = false; tilt.add(im); return im; });
     if (hero) { this.pads = new T.InstancedMesh(kit.lod0.pad_pad, wm({ color: spec.caliper, metalness: 0.3, roughness: 0.35 }), 4); this.pads.frustumCulled = false; tilt.add(this.pads); }
-    this.mount = WHEELS.map(([x, z]) => new T.Vector3(x * (1 + (spec.body.wide - 1) * 1.1), RADIUS, z * spec.body.len));
+    this.mount = WHEELS.map(([x, z]) => new T.Vector3(x * (1 + (spec.body.wide - 1)) - Math.sign(x) * 0.095, RADIUS, z * spec.body.len));
 
     this.shade = new T.Mesh(new T.PlaneGeometry(2.75, 5.5), new T.MeshBasicMaterial({ map: blob, color: 0x000000, alphaMap: null, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     this.shade.rotation.x = -Math.PI / 2; this.shade.position.y = 0.025; root.add(this.shade);
@@ -209,17 +229,17 @@ export class CarModel {
     };
     // Lamp glows fade out when seen from the wrong side.
     const facing = (s, dir) => { const a = new T.Vector3(), b = new T.Vector3(); s.level = 1; s.onBeforeRender = (r, sc, cam) => { s.parent.getWorldDirection(a); b.setFromMatrixPosition(cam.matrixWorld).sub(s.getWorldPosition(this._v)).normalize(); s.material.opacity = s.level * smoothstep(a.dot(b) * dir, 0.05, 0.7); }; return s; };
-    const zf = 2.34 * spec.body.len, zr = aero.wingZ - 0.3;
-    this.brakeGlow = [-1, 1].map((s) => facing(glow(0xff1408, 0.9, s * 0.5, 0.8, zr + 0.12), -1));
+    const zf = 2.34 * spec.body.len, zr = rear.end;
+    this.brakeGlow = [-1, 1].map((s) => facing(glow(0xff1408, 0.9, s * 0.62, 0.7, zr - 0.08), -1));
     this.headGlow = lights ? [-1, 1].map((s) => facing(glow(0xcfe4ff, 1.7, s * 0.72, 0.6, zf), 1)) : [];
     this.flames = [-1, 1].map((s) => {
-      const g = new T.ConeGeometry(0.1, 1, 14, 6, true); g.translate(0, 0.5, 0); g.rotateX(-Math.PI / 2);
+      const g = new T.ConeGeometry(0.075, 1, 14, 8, true); g.translate(0, 0.5, 0); g.rotateX(-Math.PI / 2);
       const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color() }, t: { value: 0 } },
         vertexShader: 'varying float h;varying vec3 n,v;uniform float t;void main(){h=-position.z;vec3 p=position;p.xy*=1.+.25*sin(h*22.-t*60.)*h;vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}',
-        fragmentShader: 'varying float h;varying vec3 n,v;uniform vec3 c;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);float d=.6+.4*sin(h*30.);gl_FragColor=vec4(mix(c,vec3(1.),(1.-h)*.55)*(1.-h)*f*d*7.,1.);}' });
-      const f = new T.Mesh(g, m); f.position.set(s * 0.32, 0.36, zr); f.visible = false; body.add(f); return f;
+        fragmentShader: 'varying float h;varying vec3 n,v;uniform vec3 c;void main(){float g=clamp(1.-h,0.,1.);float f=pow(clamp(abs(dot(normalize(n),normalize(v))),.001,1.),1.6);float d=.6+.4*sin(h*30.);gl_FragColor=vec4(mix(c,vec3(1.),g*g*g*.8)*g*sqrt(g)*f*d*9.,1.);}' });
+      const f = new T.Mesh(g, m); f.position.set(s * 0.315, 0.33, zr - 0.06); f.visible = false; body.add(f); return f;
     });
-    this.flameGlow = glow(0x4aa8ff, 3, 0, 0.4, zr - 0.3); this.flameGlow.visible = false;
+    this.flameGlow = glow(0x4aa8ff, 3, 0, 0.42, zr - 0.25); this.flameGlow.visible = false;
     this.spinAngle = 0; this.sus = { y: 0, vy: 0, p: 0, vp: 0, r: 0, vr: 0 };
     this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(0, 0, 0, 'YXZ'); this._one = new T.Vector3(1, 1, 1); this._v = new T.Vector3();
     this.pose({ steer: 0 });
@@ -281,7 +301,7 @@ export class CarModel {
     const col = b === 3 ? 0xb44dff : b === 2 ? 0xff5a1f : b === 1 ? 0x3f9dff : 0xff8a30;
     for (const f of this.flames) {
       f.visible = on;
-      if (on) { f.material.uniforms.c.value.setHex(col); f.material.uniforms.t.value = time; const l = (b === 3 ? 2.6 : b === 2 ? 2.0 : b ? 1.5 : 0.5) * (0.85 + Math.random() * 0.3); f.scale.set(1.25, 1.25, l); }
+      if (on) { f.material.uniforms.c.value.setHex(col); f.material.uniforms.t.value = time; const l = (b === 3 ? 1.5 : b === 2 ? 1.15 : b ? 0.9 : 0.3) * (0.85 + Math.random() * 0.3); f.scale.set(1.5, 1.1, l); }
     }
     this.flameGlow.visible = b > 0; this.flameGlow.material.color.setHex(col); this.flameGlow.scale.setScalar(2.4 + Math.random() * 0.7);
     this.shade.visible = c.grounded && !wreck;

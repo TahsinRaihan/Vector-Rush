@@ -13,8 +13,8 @@ export const THEMES = {
     fog: 0x141a30, density: 0.0019, wet: 1, night: 1, kerb: 0, exposure: 1.7, tone: [1.0, 0.99, 1.06],
   },
   mountain: {
-    sky: ['sunset', { gain: 0.3, tint: 0xffe2c8, saturate: 1.5, ground: 0x57443e }], az: 0.6047, el: 13, sun: 0xffc08a, sunPower: 4.6, env: 0.95,
-    fog: 0x9c8488, density: 0.0011, wet: 0, night: 0, kerb: 0, exposure: 1.45, tone: [1.02, 1.0, 0.98],
+    sky: ['sunset', { gain: 0.3, tint: 0xffe2c8, saturate: 1.5, ground: 0x57443e }], az: 0.6047, el: 13, sun: 0xffc08a, sunPower: 4.8, env: 1.35,
+    fog: 0x9c8488, density: 0.0011, wet: 0, night: 0, kerb: 0, exposure: 1.65, tone: [1.02, 1.0, 0.98],
   },
   coast: {
     sky: ['day', { gain: 0.95, tint: 0xffffff, saturate: 1.2, ground: 0x6d8494 }], az: 0.595, el: 47, sun: 0xfff1dc, sunPower: 4.6, env: 0.9,
@@ -131,11 +131,11 @@ export class World {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 extra;varying vec2 vR;varying vec2 vE;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvR=uv;vE=extra;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vR;varying vec2 vE;uniform float H,lampGap,wet,night,kerb,len;float gWet;
-        float band(float x,float c,float w){float e=fwidth(x)*.8+.004;return smoothstep(w+e,w-e,abs(x-c));}`)
+        float sq(float x){return x*x;}float band(float x,float c,float w){float e=fwidth(x)*.8+.004;return smoothstep(w+e,w-e,abs(x-c));}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         float big=textureLod(map,vR*vec2(.021,.013),2.).g*70.;float big2=textureLod(map,vR.yx*vec2(.047,.031)+.3,2.).g*70.;
         diffuseColor.rgb*=.72+.3*clamp(big,0.,1.6);
-        float rub=exp(-pow((vR.x-vE.x)/1.9,2.))*.42+.16*(exp(-pow((abs(vR.x-vE.x)-.85)/.3,2.)));diffuseColor.rgb*=1.-rub;
+        float rub=exp(-sq((vR.x-vE.x)/1.9))*.42+.16*(exp(-sq((abs(vR.x-vE.x)-.85)/.3)));diffuseColor.rgb*=1.-rub;
         float seam=band(abs(vR.x),H/3.+.35,.025)*.4;diffuseColor.rgb*=1.-seam;
         float wear=.55+.45*smoothstep(.2,.9,texture2D(map,vR*.31).g*45.);
         float ln=band(abs(vR.x),H-.95,.09);float ds=fract(vR.y/12.);ln=max(ln,band(abs(vR.x),H/3.,.075)*step(ds,.36));
@@ -148,8 +148,8 @@ export class World {
         .replace('#include <normal_fragment_maps>', 'vec3 nBase=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nBase,gWet*.93));')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if(night>.5){float z=(fract(vR.y/lampGap+.5)-.5)*lampGap;float sd=mod(floor(vR.y/lampGap+.5),2.)<.5?1.:-1.;
-        float pool=exp(-(z*z/150.+pow(vR.x-sd*H*.45,2.)/70.));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.46)*pool*2.3;
-        vec3 vd=normalize(vViewPosition);float gl=pow(1.-abs(dot(vd,nBase)),3.);totalEmissiveRadiance+=vec3(1.,.72,.42)*gWet*gl*exp(-(z*z/420.+pow(vR.x-sd*(H-1.5),2.)/5.))*.75;}`);
+        float pool=exp(-(z*z/150.+sq(vR.x-sd*H*.45)/70.));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.58)*pool*2.2;
+        vec3 vd=normalize(vViewPosition);float gl=clamp(1.-abs(dot(vd,nBase)),0.,1.);gl*=gl*gl;totalEmissiveRadiance+=vec3(1.,.72,.42)*gWet*gl*exp(-(z*z/420.+sq(vR.x-sd*(H-1.5))/5.))*.75;}`);
     };
     this.mesh(g, m);
   }
@@ -206,7 +206,7 @@ export class World {
 
   bottles() {
     const body = new T.CapsuleGeometry(0.3, 0.7, 6, 16), cap = new T.CylinderGeometry(0.13, 0.16, 0.25, 12).translate(0, 0.72, 0), n = this.track.bottles.length;
-    this.bottleMesh = [new T.InstancedMesh(body, new T.MeshStandardMaterial({ color: 0x0a4fd8, emissive: 0x1a7dff, emissiveIntensity: this.theme.night ? 2.2 : 1.1, metalness: 0.7, roughness: 0.18 }), n), new T.InstancedMesh(cap, new T.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 1, roughness: 0.25 }), n)];
+    this.bottleMesh = [new T.InstancedMesh(body, new T.MeshStandardMaterial({ color: 0x0a4fd8, emissive: 0x1a7dff, emissiveIntensity: this.theme.night ? 0.9 : 0.4, metalness: 0.7, roughness: 0.18 }), n), new T.InstancedMesh(cap, new T.MeshStandardMaterial({ color: 0xdfe4ea, metalness: 1, roughness: 0.25 }), n)];
     this.bottleAt = this.track.bottles.map((b) => this.place(b.s, b.lat, 1.0));
     for (const m of this.bottleMesh) { m.frustumCulled = false; this.scene.add(m); }
     this.tmp = new T.Object3D();
@@ -260,7 +260,7 @@ export class World {
         vec3 rk=texture2D(rT,wP.zy*.05).rgb*a0.x+texture2D(rT,wP.xy*.05).rgb*a0.z+texture2D(rT,wP.xz*.05).rgb*a0.y;rk*=mix(vec3(1.),(texture2D(rT,wP.zy*.009).rgb*a0.x+texture2D(rT,wP.xy*.009).rgb*(a0.z+a0.y))*3.6,.65);
         float v=texture2D(gT,wP.xz*.021).g;float rock=smoothstep(.86,.7,n0.y+(v-.35)*.22);
         vec3 c;if(coast>.5){vec3 sd=texture2D(sT,wP.xz*.09).rgb*vec3(1.5,1.4,1.22);gr*=vec3(.72,1.12,.62);c=mix(gr,sd,smoothstep(3.6,1.2,wP.y+(v-.3)*3.));c=mix(c,rk,rock);}
-        else{gr*=vec3(.62,.95,.7);rk*=vec3(.8,.84,.95);c=mix(gr,rk,rock);float sn=smoothstep(120.,185.,wP.y+(v-.35)*90.)*smoothstep(.45,.75,n0.y);c=mix(c,vec3(.85,.87,.92),sn);}
+        else{gr*=vec3(.62,.95,.7);rk*=vec3(.78,.86,1.);c=mix(gr,rk,rock);float sn=smoothstep(120.,185.,wP.y+(v-.35)*90.)*smoothstep(.45,.75,n0.y);c=mix(c,vec3(.85,.87,.92),sn);}
         diffuseColor.rgb*=c;`);
     };
     this.mesh(g, m);
@@ -276,7 +276,7 @@ export class World {
     }
     const quads = [0, 1, 2].map((k) => new T.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY((k * Math.PI) / 3)), g = mergeGeometries(quads); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
     g.setAttribute('cell', new T.InstancedBufferAttribute(new Float32Array(col), 1));
-    const m = new T.MeshStandardMaterial({ map: this.tex.trees, alphaTest: 0.38, side: T.DoubleSide, roughness: 1, color: coast ? 0xffffff : 0xb8c4b0, envMapIntensity: 0.9 });
+    const m = new T.MeshLambertMaterial({ map: this.tex.trees, alphaTest: 0.38, side: T.DoubleSide, color: coast ? 0xffffff : 0xc9d6bd });
     const patch = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cell;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vec2((cell+.01+uv.x*.98)*.25,uv.y);'); };
     m.onBeforeCompile = (sh) => { patch(sh); sh.uniforms.treeN = { value: new T.Vector3(0, 0.75, 0).addScaledVector(this.sunDir, 0.45).normalize() }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 treeN;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(treeN,0.)).xyz);'); };
     const mesh = this.instances(g, m, list, { cast: this.quality.shadow >= 2048 });
@@ -294,7 +294,7 @@ export class World {
     sea.onBeforeCompile = (sh) => { sh.uniforms.time = this.uniforms.time; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <normal_fragment_maps>', 'vec3 mapN=(texture2D(normalMap,vNormalMapUv+time*.012).xyz+texture2D(normalMap,vNormalMapUv.yx*1.7-time*.016).xyz)-1.;mapN.xy*=normalScale;normal=normalize(tbn*mapN);'); };
     const g = new T.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2); g.attributes.uv.array.forEach((v, i, a) => (a[i] = v * 420)); const m = this.mesh(g, sea, { receive: false }); m.position.set(500, 0.1, 100); m.updateMatrix();
     // Grandstands with a printed crowd along the main straight.
-    const R = rng(5), H = this.track.half, crowd = canvas(1024, 512, (x) => { x.fillStyle = '#20242b'; x.fillRect(0, 0, 1024, 512); for (let r = 0; r < 16; r++) for (let i = 0; i < 100; i++) { if (R() < 0.12) continue; const cx = i * 10.24 + 5 + R() * 3, cy = r * 32 + 22; x.fillStyle = `hsl(${R() * 360},${30 + R() * 55}%,${30 + R() * 45}%)`; x.fillRect(cx - 4, cy - 5, 8, 14); x.fillStyle = ['#e8b892', '#c68a62', '#7a4e33', '#f1cba8'][Math.floor(R() * 4)]; x.beginPath(); x.arc(cx, cy - 9, 3.4, 0, 7); x.fill(); } }, { repeat: true });
+    const R = rng(5), H = this.track.half, crowd = canvas(1024, 512, (x) => { x.fillStyle = '#20242b'; x.fillRect(0, 0, 1024, 512); for (let r = 0; r < 16; r++) for (let i = 0; i < 100; i++) { if (R() < 0.12) continue; const cx = i * 10.24 + 5 + R() * 3, cy = r * 32 + 22; x.fillStyle = `hsl(${R() * 360},${10 + R() * 35}%,${22 + R() * 45}%)`; x.fillRect(cx - 4, cy - 5, 8, 14); x.fillStyle = ['#e8b892', '#c68a62', '#7a4e33', '#f1cba8'][Math.floor(R() * 4)]; x.beginPath(); x.arc(cx, cy - 9, 3.4, 0, 7); x.fill(); } }, { repeat: true });
     const seat = new T.PlaneGeometry(30, 15.5).rotateX(-Math.PI / 2 + 0.5).translate(0, 5.2, 0), frame = mergeGeometries([new T.BoxGeometry(30.4, 0.4, 15).translate(0, 15.2, 0.8), ...[-15, -5, 5, 15].map((x) => new T.BoxGeometry(0.4, 15, 0.4).translate(x, 7.6, -7.2)), new T.BoxGeometry(30, 1.6, 0.5).translate(0, 0.8, 6.9), new T.BoxGeometry(30, 9.5, 0.4).translate(0, 4.7, -7)]);
     const spots = []; for (const [u, side, n] of [[0.968, -1, 5], [0.012, -1, 5], [0.02, 1, 4], [0.27, -1, 3], [0.6, 1, 3], [0.9, -1, 3]]) for (let i = 0; i < n; i++) { const s = u * this.track.length + i * 32, p = this.place(s, side * (H + 15), -0.6); p.ry += side > 0 ? Math.PI / 2 : -Math.PI / 2; spots.push(p); }
     // The seats face local +Z, so rotate each stand toward the road.

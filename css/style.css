@@ -27,8 +27,8 @@ h1 { font: italic 800 calc(var(--u) * 4)/.95 'Barlow Condensed', Arial; white-sp
 .stat div { height: 4px; background: rgba(255,255,255,.16); border-radius: 2px; overflow: hidden; } .stat i { display: block; height: 100%; background: #fff; transition: width .45s cubic-bezier(.2,.8,.2,1); }
 #paints { display: flex; gap: .55em; margin-top: 1.2em; flex-wrap: wrap; }
 #paints button { width: 2.1em; height: 2.1em; min-width: 28px; min-height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); } #paints .on { border-color: #fff; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px #fff; }
-.nav { position: absolute; top: 44%; width: 3em; height: 4em; font-size: calc(var(--u) * 1.5); line-height: 1; border-radius: 6px; background: rgba(10,13,18,.45); } .nav:hover { background: rgba(255,255,255,.16); }
-#prev { left: 37%; } #next { right: var(--r); }
+.nav { position: absolute; top: 44%; width: 2em; height: 2.6em; font-size: calc(var(--u) * 2); line-height: 1; border-radius: 6px; background: rgba(10,13,18,.45); } .nav:hover { background: rgba(255,255,255,.16); }
+#prev { left: 34%; } #next { right: var(--r); }
 #garage footer { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: flex; justify-content: space-between; align-items: flex-end; gap: calc(var(--u) * 1.5); }
 #tracks { display: flex; gap: calc(var(--u) * .7); flex: 1; min-width: 0; }
 .track { position: relative; flex: 0 1 15em; min-width: 0; text-align: left; padding: .75em .9em; border-radius: 6px; background: rgba(10,13,18,.62); border: 1px solid var(--line); display: grid; grid-template-columns: 1fr 3.4em; gap: 0 .6em; align-items: center; transition: background .15s, border-color .15s; }

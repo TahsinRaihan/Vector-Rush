@@ -59,7 +59,7 @@ export class Showroom {
     const m = this.current; if (!m) return;
     this.pivot.position.y = 0; m.sus.y = 0; m.body.position.y = 0; m.spinAngle = (1 - e) * -7; m.root.position.z = (1 - e) * -2.4; m.pose({ steer: 0.32 * e });
     m.tail.emissiveIntensity = 2 + 5 * Math.max(0, 1 - this.enter * 1.4);
-    m.brakeGlow.forEach((s) => (s.level = 0.22));
+    m.headGlow.forEach((s) => { s.level = 0.35; s.scale.setScalar(0.8); }); m.brakeGlow.forEach((s) => (s.level = 0.22));
     const c = this.cam, wide = w / h; c.aspect = wide; c.fov = wide > 1.2 ? 27 : wide > 0.8 ? 38 : 56;
     const a = this.angle, r = 9.4, y = 1.75 + this.tiltY * 4;
     c.position.set(Math.sin(a) * r, y, Math.cos(a) * r); c.lookAt(0, 0.55, 0);
