@@ -1,9 +1,11 @@
 {
   "name": "vector-rush",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/sim.mjs",
-    "start": "python -m http.server 8000"
+    "start": "python -m http.server 8000",
+    "test": "node tests/sim.mjs && node tests/human.mjs",
+    "deploy": "git push origin main:gh-pages"
   }
 }

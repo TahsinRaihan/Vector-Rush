@@ -38,7 +38,7 @@ export class Vehicle {
       x: q.x, y: q.y, z: q.z, s: this.track.wrap(s), lat, heading: q.heading,
       u: 0, v: 0, r: 0, vy: 0, steer: 0, delta: 0, ax: 0, ay: 0, gear: 1, rpm: 0.15, shift: 0,
       grounded: true, airTime: 0, airTotal: 0, stunt: '', roll: 0, spin: 0, flipDir: 1,
-      drift: 0, driftTime: 0, slip: 0, beta: 0,
+      drift: 0, driftTime: 0, driftHold: 1, slip: 0, beta: 0,
       nitro: 40, boost: 0, boostTime: 0, boostFull: false, nitroHeld: false,
       wreck: 0, ghost: 0, tumble: null, pitch: q.slope, bankAngle: q.bank, braking: false, throttle: 0,
       draft: 0, hit: 0, land: 0, wallTime: 0, scrape: 0,
@@ -115,6 +115,14 @@ export class Vehicle {
     this.gearbox(dt);
   }
 
+  // Steering aid that eases the car away from a barrier it is about to touch.
+  edge() {
+    if (!this.assist) return 0;
+    const near = clamp((abs(this.lat) - this.track.half + 4.4) / 3, 0, 1), side = sign(this.lat);
+    const out = -angle(this.heading - this.v / max(15, this.u) - this.frame.heading) * side;
+    return side * near * clamp(0.25 + out * 9, 0, 1) * (0.5 + this.assist);
+  }
+
   drag(u) { return ((this.spec.power * 1.02) / this.vmax ** 3) * u * abs(u); }
 
   engine(u) {
@@ -135,7 +143,7 @@ export class Vehicle {
     const lock = min(0.52, atan((WHEELBASE * latMax) / max(36, u * u)) + 0.085);
     const assist = this.assist * atan(WHEELBASE * f.k) * clamp(u / 20, 0, 1);
     const align = this.assist * (1 - abs(this.steer)) * clamp(-angle(f.heading - this.heading), -0.2, 0.2) * 0.35;
-    this.delta = this.steer * lock + assist + align;
+    this.delta = this.steer * lock + assist + align - this.edge() * 0.022;
 
     let ax = 0;
     if (input.brake > 0) {
@@ -187,28 +195,30 @@ export class Vehicle {
       if (want && abs(this.steer) > 0.25) {
         this.drift = sign(this.steer);
         this.driftTime = 0;
+        this.driftHold = 1;
         this.emit('drift');
       }
     } else {
       this.driftTime += dt;
-      this.addNitro(8.5 * dt);
-      if (!want || this.u < 17) {
-        if (this.driftTime > 0.8) this.emit('driftEnd', this.driftTime);
-        this.drift = 0;
-      }
+      this.addNitro(8.5 * this.driftHold * dt);
+      // Releasing the drift swings the nose back onto the travel direction before the tires hook up again.
+      const keep = want && this.speed > 18;
+      if (!keep && this.driftHold === 1 && this.driftTime > 0.8) this.emit('driftEnd', this.driftTime);
+      this.driftHold = keep ? min(1, this.driftHold + dt * 4) : this.driftHold - dt * 3.2;
+      if (this.driftHold <= 0) { this.drift = 0; this.v *= 0.5; }
     }
   }
 
   // Assisted powerslide: the path curves with available grip while the body holds a slip angle.
   stepDrift(dt, f) {
-    const V = this.speed, d = this.drift;
+    const V = this.speed, d = this.drift, hold = this.driftHold;
     const path = this.heading - atan2(this.v, this.u);
-    const lateral = (this.spec.mu * 0.88 * (G + min(14, 0.0024 * V * V)) + 3) * clamp(d * 0.52 + this.steer * 0.55, -1.05, 1.05);
+    const lateral = (this.spec.mu * 0.88 * (G + min(14, 0.0024 * V * V)) + 3) * clamp(d * 0.42 * hold + this.steer * 0.58, -1.0, 1.0) - this.edge() * 9;
     const bank = G * f.bank;
     const ease = clamp(this.driftTime * 4, 0, 1);
     const omega = ((lateral + bank) / V) * ease + (1 - ease) * this.r;
     const newPath = path - omega * dt;
-    const beta = d * (0.36 + 0.2 * this.steer * d) * clamp(V / 30, 0.6, 1);
+    const beta = d * (0.36 + 0.2 * this.steer * d) * clamp(V / 30, 0.6, 1) * hold;
     const target = newPath - beta;
     const old = this.heading;
     this.heading += angle(target - this.heading) * (1 - Math.exp(-6.5 * dt));
@@ -238,7 +248,7 @@ export class Vehicle {
     let wx = this.u * sh - this.v * ch, wz = this.u * ch + this.v * sh;
     const out = wx * nx + wz * nz;
     if (out <= 0) return;
-    if (out > 30 && !this.ghost) { this.startWreck(wx - nx * out * 1.5, wz - nz * out * 1.5, 'wall'); return; }
+    if (out > (this.assist ? 42 : 32) && !this.ghost) { this.startWreck(wx - nx * out * 1.5, wz - nz * out * 1.5, 'wall'); return; }
     const along = wx * f.fx + wz * f.fz;
     const keep = 1 - min(0.3, out * 0.009) - 0.12 * dt;
     wx = f.fx * along * keep - nx * out * 0.22;

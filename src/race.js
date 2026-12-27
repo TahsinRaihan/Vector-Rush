@@ -117,10 +117,13 @@ export class Race {
       }
       if (!ai.want) ai.want = sin(this.time * 0.3 + ai.noise * 3) * 1.6;
       const gap = c.dist - this.player.dist;
-      c.powerScale = c.finish ? 0.7 : clamp(1.0 - gap * 0.0011, 0.8, 1.2) * (0.94 + 0.05 * this.level);
-      ai.pace = c.finish ? 0.8 : ai.skill * clamp(1 - gap * 0.0004, 0.9, 1.07);
+      c.powerScale = c.finish ? 0.7 : clamp(1.0 - gap * 0.0016, 0.7, 1.15) * (0.9 + 0.05 * this.level);
+      // Rivals ease off when well ahead of the player and push when behind.
+      const ease = [0.0022, 0.0014, 0.0006][this.level], least = [0.62, 0.72, 0.86][this.level];
+      ai.pace = c.finish ? 0.8 : (ai.skill - 0.13 + 0.05 * this.level) * clamp(1 - (gap - 25) * ease, least, 1.06);
+      ai.cap = c.vmax * clamp(1.0 - (gap - 25) * ease * 0.7, least + 0.1, 1.05);
       const straight = t.safeSpeed(c.s, c.u, 22, 15) > c.vmax;
-      inp.nitro = straight && !c.boost && c.nitro > 60 && !c.finish && sin(this.time + ai.noise * 5) > 0.3;
+      inp.nitro = straight && !c.boost && c.nitro > 60 && !c.finish && gap < 60 && sin(this.time + ai.noise * 5) > 0.3;
     }
     ai.lane = damp(ai.lane, ai.want, 1.6, dt);
     const look = 10 + c.u * 0.5;
@@ -133,7 +136,7 @@ export class Race {
     const arc = (2 * sin(err)) / Math.hypot(dx, dz);
     const grip = c.spec.mu * (9.81 + min(14, 0.0024 * c.u * c.u));
     inp.steer = clamp((arc * max(60, c.u * c.u)) / grip * 1.05 + (arc * c.u - c.r) * 0.35, -1, 1);
-    const target = t.safeSpeed(c.s, c.u, grip * 0.78 * ai.pace, 16) * (0.97 + 0.03 * ai.pace);
+    const target = min(ai.cap ?? 999, t.safeSpeed(c.s, c.u, grip * 0.78 * ai.pace, 16) * (0.97 + 0.03 * ai.pace));
     inp.gas = c.u < target ? 1 : 0;
     inp.brake = c.u > target + 2.5 ? clamp((c.u - target) / 9, 0.2, 1) : 0;
     // Rivals brake in a straight line, so only a deliberate request starts a drift.

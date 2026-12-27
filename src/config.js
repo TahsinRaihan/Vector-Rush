@@ -39,21 +39,21 @@ export const RIVALS = ['Nova', 'Kairo', 'Vega', 'Axel', 'Lyra', 'Orion', 'Juno']
 export const RIVAL_PAINTS = [0x0b1c3f, 0xd8b400, 0x0f6b45, 0x4a1691, 0xe9ecef, 0x0a7fa0, 0x1a1b1e];
 
 // pts: closed centerline control points [x, y, z] in meters.
-// ramps: [position 0..1, lateral offset, type]. bottles: [position 0..1, lateral offset].
+// ramps: [position 0..1, lateral offset, type], placed on near-straight road so they can be lined up. bottles: [position 0..1, lateral offset].
 export const TRACKS = [
   {
     id: 'neon', name: 'Neon Circuit', sub: 'City highway at night', laps: 2, width: 21, theme: 'city',
     pts: [[0, 10, -120], [0, 10, 330], [150, 22, 610], [480, 34, 640], [700, 20, 430], [650, 12, 150], [800, 14, -110], [1080, 32, -260], [1070, 26, -620], [740, 12, -720], [440, 16, -500], [130, 18, -460]],
-    ramps: [[0.1, 0, 'jump'], [0.42, 3, 'barrel'], [0.655, 0, 'jump'], [0.83, -3, 'barrel']],
+    ramps: [[0.1, 0, 'jump'], [0.46, 2, 'barrel'], [0.608, 0, 'jump'], [0.79, -2, 'barrel']],
   },
   {
     id: 'alpine', name: 'Alpine Canyon', sub: 'Mountain pass at sunset', laps: 2, width: 19, theme: 'mountain',
     pts: [[0, 10, -100], [0, 16, 380], [190, 44, 690], [540, 78, 720], [790, 96, 480], [640, 88, 230], [860, 66, 10], [1130, 38, -230], [950, 20, -560], [620, 14, -470], [420, 26, -720], [110, 18, -480]],
-    ramps: [[0.13, 0, 'jump'], [0.37, -3, 'barrel'], [0.62, 0, 'jump'], [0.8, 3, 'barrel']],
+    ramps: [[0.13, 0, 'jump'], [0.298, -2, 'barrel'], [0.615, 0, 'jump'], [0.875, 2, 'barrel']],
   },
   {
     id: 'solaris', name: 'Solaris Grand Prix', sub: 'Coastal autodrome by day', laps: 2, width: 23, theme: 'coast',
     pts: [[0, 4, -150], [0, 4, 540], [110, 6, 790], [370, 9, 800], [470, 8, 560], [420, 5, 330], [640, 7, 210], [930, 11, 170], [1070, 9, -110], [900, 6, -440], [590, 5, -390], [450, 5, -640], [150, 4, -630]],
-    ramps: [[0.115, 0, 'jump'], [0.46, 0, 'barrel'], [0.79, 0, 'jump']],
+    ramps: [[0.115, 0, 'jump'], [0.44, 0, 'barrel'], [0.62, 0, 'jump']],
   },
 ];

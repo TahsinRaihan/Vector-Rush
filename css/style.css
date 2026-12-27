@@ -1,5 +1,4 @@
 @font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url(../assets/fonts/barlow-600-normal.woff2) format('woff2'); font-display: swap; }
-@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-style: italic; src: url(../assets/fonts/barlow-600-italic.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; src: url(../assets/fonts/barlow-800-italic.woff2) format('woff2'); font-display: swap; }
 :root { --red: #ff3b2f; --ink: #07090c; --dim: #a7afba; --line: rgba(255,255,255,.16); --u: clamp(12px, min(1.25vw, 2.4vh), 19px); --l: max(calc(var(--u) * 2), env(safe-area-inset-left)); --r: max(calc(var(--u) * 2), env(safe-area-inset-right)); --b: max(calc(var(--u) * 1.6), env(safe-area-inset-bottom)); --t: max(calc(var(--u) * 1.4), env(safe-area-inset-top)); }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -68,7 +67,7 @@ body.touch #touch { display: block; } body.touch #map { bottom: auto; top: calc(
   :root { --u: clamp(12px, 3.5vw, 18px); --l: 16px; --r: 16px; }
   #garage { background: linear-gradient(180deg, rgba(5,7,10,.7), transparent 32%, transparent 52%, rgba(5,7,10,.9) 74%); }
   #info { top: 9%; width: auto; right: var(--r); } #stats { position: fixed; left: var(--l); right: var(--r); bottom: 31%; } .stat { margin: .22em 0; } #paints { margin-top: 0; }
-  .nav { top: 43%; } #prev { left: 8px; } #next { right: 8px; } #garage footer { flex-direction: column; align-items: stretch; } #tracks { flex-direction: row; } .track { flex: 1; display: block; padding: .6em; } .track svg, .track small + small { display: none; } .primary { transform: none; }
+  .nav { top: 43%; } #prev { left: 8px; } #next { right: 8px; } #garage footer { flex-direction: column; align-items: stretch; } #tracks { flex-direction: row; } .track { flex: 1; display: block; padding: .6em; } .track b, .track small { display: block; } .track svg, .track small + small { display: none; } .primary { transform: none; }
   #msg { top: 26%; } body.touch #nitro { bottom: calc(var(--b) + 150px); } body.touch #dash { top: calc(var(--t) + 54px); } #t-steer div { width: 76px; height: 76px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { #info { top: 19%; } .stat { margin: .2em 0; } #tag { margin-bottom: .5em; } #paints { margin-top: .6em; } #paints button { min-width: 24px; min-height: 24px; } .track small + small { display: none; } }

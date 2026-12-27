@@ -303,7 +303,7 @@ export class CarModel {
       f.visible = on;
       if (on) { f.material.uniforms.c.value.setHex(col); f.material.uniforms.t.value = time; const l = (b === 3 ? 1.5 : b === 2 ? 1.15 : b ? 0.9 : 0.3) * (0.85 + Math.random() * 0.3); f.scale.set(1.5, 1.1, l); }
     }
-    this.flameGlow.visible = b > 0; this.flameGlow.material.color.setHex(col); this.flameGlow.scale.setScalar(2.4 + Math.random() * 0.7);
+    this.flameGlow.visible = b > 0; this.flameGlow.material.color.setHex(col); { const w = 2.4 + Math.random() * 0.7; this.flameGlow.scale.set(w, w * 0.3, 1); }
     this.shade.visible = c.grounded && !wreck;
     tilt.visible = !(c.ghost > 0 && Math.sin(time * 34) > 0.35);
   }
