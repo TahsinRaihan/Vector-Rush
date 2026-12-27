@@ -1,160 +1,176 @@
 # Vector Rush
 
-Vector Rush is a 3D arcade racing game that runs in the browser. Pick one of five hypercars, choose a circuit, and race five AI opponents over three laps using drifts, slipstreams, and nitro.
+Vector Rush is a 3D arcade racing game that runs in the browser on desktop and mobile. Race seven rivals across three circuits with drifts, ramps, takedowns, and three levels of nitro.
 
-The entire game is a single HTML file built with [Three.js](https://threejs.org/). There is no build step, and the car models, circuits, textures, and sound are all generated in code.
+**[Play Vector Rush](https://tahsinraihan.github.io/Vector-Rush/)**
 
-![Vector Rush garage screen showing vehicle selection](docs/garage.png)
+![A red car wrecking a rival at Solaris Grand Prix](docs/solaris.webp)
+
+| Garage | Neon Circuit | Alpine Canyon |
+| --- | --- | --- |
+| ![Garage with an orange car on a turntable](docs/garage.webp) | ![Night race through a lit city](docs/neon.webp) | ![Mountain race at sunset](docs/alpine.webp) |
 
 ## Contents
 
 - [Features](#features)
-- [Getting Started](#getting-started)
 - [Controls](#controls)
 - [Gameplay](#gameplay)
-- [Vehicles](#vehicles)
+- [Cars](#cars)
 - [Circuits](#circuits)
-- [Technical Overview](#technical-overview)
-- [Project Structure](#project-structure)
-- [Disclaimer](#disclaimer)
+- [Run locally](#run-locally)
+- [Test](#test)
+- [Deploy](#deploy)
+- [Project structure](#project-structure)
+- [Credits](#credits)
 
 ## Features
 
-- Five vehicles with individual ratings for top speed, acceleration, handling, and nitro
-- Three circuits, each with its own layout, elevation, and scenery
-- Six-car races with AI opponents that overtake and avoid obstacles
-- Two-stage drift boost, slipstreaming, and rechargeable nitro
-- Car-to-car collisions, spin-outs, jumps, and a regenerating shield
-- Chase and hood cameras, a live minimap, and lap timing
-- Best lap saved locally for each circuit
-- Keyboard and on-screen touch controls
+- **Physics:** tire slip curves, weight transfer, downforce, gears, slipstream, and assisted drifting, simulated at 120 steps per second
+- **Stunts:** ramp jumps, barrel rolls, and flat spins
+- **Contact:** barrier crashes, car-to-car collisions, and takedowns
+- **Rivals:** seven opponents with three difficulty levels
+- **Graphics:** image-based lighting, dynamic shadows, reflective paint, wet asphalt, motion blur, bloom, smoke, sparks, and tire marks
+- **Performance:** automatic quality selection, with resolution that adapts to keep the frame rate steady
+- **Input:** keyboard, touch, tilt, and gamepad
+- **Garage:** five cars and ten paint colors
+- **Saved progress:** settings and best laps are stored in the browser
 
-## Getting Started
+## Controls
 
-### Requirements
+### Keyboard
 
-- A modern desktop or mobile browser with WebGL 2 and import map support
-- An internet connection, as Three.js is loaded from the jsDelivr CDN
+| Action | Keys |
+| --- | --- |
+| Steer | `A` / `D` or `Left` / `Right` |
+| Accelerate | `W` or `Up` |
+| Brake | `S` or `Down` |
+| Drift | `Space` while steering |
+| Nitro | `Shift`, `E`, or `N` |
+| Change camera | `C` |
+| Reset car | `R` |
+| Pause | `Esc` or `P` |
+| Sound on or off | `M` |
 
-### Run the game
+### Touch
+
+The car accelerates automatically. Steer with the pad on the left, and use the **Drift** and **Nitro** buttons on the right. Holding **Drift** while driving straight brakes. Tilt steering and the automatic throttle can be changed in **Settings**.
+
+### Gamepad
+
+| Action | Xbox layout |
+| --- | --- |
+| Steer | Left stick |
+| Accelerate / brake | Right trigger / left trigger |
+| Nitro | `A` |
+| Drift | `X` or right bumper |
+| Change camera | `Y` |
+| Pause | Menu |
+
+## Gameplay
+
+### Nitro
+
+| Level | How to trigger it |
+| --- | --- |
+| Nitro | Press nitro once |
+| Perfect Nitro | Press again while the bar is inside the highlighted zone |
+| Shockwave | Press twice quickly with a full bar |
+
+A second press outside the highlighted zone switches nitro off and saves what is left.
+
+Refill the bar by drifting, following closely behind a rival, landing jumps and stunts, wrecking rivals, and collecting blue bottles.
+
+### Ramps
+
+- **Orange ramps** launch the car into a jump. Steer hard at takeoff to add a flat spin.
+- **Purple ramps** launch the car into a barrel roll if it is moving fast enough.
+
+### Takedowns
+
+Hit a rival hard, or while using nitro, to wreck them and gain nitro. A fast, direct hit on a barrier wrecks your own car, which then returns to the track.
+
+## Cars
+
+| Car | Character | Top speed | Acceleration | Handling | Nitro |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Aurelia GT-R7 | Balanced grand tourer | 356 km/h | 94 | 92 | 92 |
+| Kestrel V16 Longtail | Top speed specialist | 392 km/h | 90 | 86 | 97 |
+| Vortex RS Track | Maximum cornering grip | 338 km/h | 97 | 100 | 88 |
+| Solenne P-One | Hybrid acceleration | 364 km/h | 99 | 94 | 95 |
+| Nocturne Prototype LM | Endurance prototype | 378 km/h | 96 | 98 | 100 |
+
+Top speeds are without nitro. All cars, manufacturers, and sponsors in the game are fictional.
+
+## Circuits
+
+Every race is two laps.
+
+| Circuit | Setting | Length |
+| --- | --- | ---: |
+| Neon Circuit | City highway at night | 4.1 km |
+| Alpine Canyon | Mountain pass at sunset | 4.4 km |
+| Solaris Grand Prix | Coastal autodrome by day | 4.4 km |
+
+## Run locally
+
+You need a current browser with WebGL 2, and Python 3 or any other static web server. There is nothing to install or build.
 
 ```bash
 git clone https://github.com/TahsinRaihan/Vector-Rush.git
 cd Vector-Rush
-```
-
-Open `vector_rush.html` in your browser. No installation is needed.
-
-To use a local web server instead, for example with Python:
-
-```bash
 python -m http.server 8000
 ```
 
-Then visit <http://localhost:8000/vector_rush.html>.
+Open <http://localhost:8000>. Opening `index.html` directly from disk does not work, because browsers block JavaScript modules on `file://` pages.
 
-## Controls
+Add `?touch` to the address to show the touch controls on a desktop computer.
 
-### Racing
+## Test
 
-| Action | Keys |
-| --- | --- |
-| Accelerate | `W` or `Up` |
-| Brake | `S` or `Down` |
-| Steer | `A` / `D` or `Left` / `Right` |
-| Drift | `Space` or `Shift` while steering at speed |
-| Nitro | `E` or `N` |
-| Switch camera | `C` |
-| Pause or resume | `Esc` or `P` |
-| Toggle sound | `M` |
+The simulation has no browser dependencies, so it can be tested with Node.js:
 
-### Garage
-
-| Action | Input |
-| --- | --- |
-| Change vehicle | `Left` / `Right`, or select a thumbnail |
-| Change circuit | `T`, or select the circuit button |
-| Rotate vehicle | Drag |
-| Start race | `Enter`, or select **Start race** |
-
-The race pauses automatically when the browser window loses focus.
-
-## Gameplay
-
-### Boosting
-
-- **Drift boost:** Hold a drift, then release it for a boost. A drift longer than 0.35 seconds gives a Drift Turbo. One longer than 1.05 seconds gives a stronger Ultra Drift and restores some nitro.
-- **Slipstream:** Follow closely behind a rival to gain speed and recharge nitro faster.
-- **Nitro:** Drains while in use and recharges over time. Drifting recharges it fastest.
-
-### Shield
-
-Collisions and hazards drain the shield, which regenerates over time. If it is fully depleted, the car slows sharply and briefly loses engine power and nitro.
-
-### Track elements
-
-| Element | Effect |
-| --- | --- |
-| Turbo pad (cyan chevrons) | Temporary speed boost |
-| Recharge zone (green) | Restores nitro and shield |
-| Plasma barrier (red) | Damages the shield and can spin or launch the car |
-| Hover drone (moving) | Similar to a barrier, with slightly less damage |
-
-## Vehicles
-
-| Vehicle | Top speed | Acceleration | Handling | Nitro |
-| --- | ---: | ---: | ---: | ---: |
-| Lamborghini Aventador SVJ | 358 km/h | 95 | 92 | 92 |
-| Bugatti Chiron Super Sport | 390 km/h | 91 | 85 | 100 |
-| Ferrari LaFerrari | 365 km/h | 97 | 94 | 94 |
-| Porsche 911 GT3 RS | 344 km/h | 98 | 100 | 88 |
-| McLaren P1 | 362 km/h | 96 | 96 | 93 |
-
-These are in-game balance values, not manufacturer specifications. Two vehicles also have a hidden advantage: the Chiron accelerates harder while boosting, and the shield on the 911 GT3 RS regenerates faster.
-
-## Circuits
-
-| Circuit | Setting | Character |
-| --- | --- | --- |
-| Neon Circuit | Futuristic Tokyo skyline at night | Flowing corners with moderate elevation changes |
-| Alpine Canyon | Mountain pass at sunset, with tunnels | Steep climbs and descents |
-| Solaris Grand Prix | Floodlit racing stadium | Mostly flat, with a long opening straight |
-
-## Technical Overview
-
-| Area | Implementation |
-| --- | --- |
-| Rendering | Three.js 0.170.0 with bloom post-processing |
-| Physics | Custom arcade model updated in steps of at most 1/120 second |
-| Circuits | Closed Catmull-Rom splines with banked corners |
-| Audio | Engine, tire, and nitro sounds synthesized with the Web Audio API |
-| Performance | Merged and instanced geometry, with resolution that adapts to frame rate |
-| Storage | Best laps kept in browser `localStorage` |
-
-The code is organized into a few main classes inside `vector_rush.html`:
-
-| Class | Responsibility |
-| --- | --- |
-| `Car` | Vehicle models and animation |
-| `Display` | Renderer, garage scene, and post-processing |
-| `Circuit` | Track geometry, scenery, and track elements |
-| `Synth` | Sound synthesis |
-| `Sparks` | Particles and skid marks |
-| `Race` | Physics, AI, collisions, and race rules |
-| `Game` | Input, menus, and the main loop |
-
-To adjust the game, start with the `specs` array for vehicle ratings and colors, and `trackConfigs` for circuit layouts.
-
-## Project Structure
-
-```text
-Vector-Rush/
-├── docs/
-│   └── garage.png
-├── README.md
-└── vector_rush.html
+```bash
+npm test
 ```
 
-## Disclaimer
+| Suite | What it checks |
+| --- | --- |
+| `tests/sim.mjs` | Vehicle physics and complete races on every circuit |
+| `tests/human.mjs` | Races driven with delayed, on/off keyboard-style input, to confirm that they can be finished without excessive crashes |
 
-Vector Rush is an unofficial project and is not affiliated with or endorsed by any vehicle manufacturer. All vehicle names and trademarks belong to their respective owners.
+## Deploy
+
+The game is a static site with relative paths, so any static host can serve the repository as it is. The public version is served by GitHub Pages from the `gh-pages` branch. To publish the current `main` branch:
+
+```bash
+npm run deploy
+```
+
+## Project structure
+
+```text
+index.html          Page, interface markup, and import map
+css/                Interface styles
+src/
+  main.js           Application flow, interface, settings, and quality
+  config.js         Cars, circuits, and balance values
+  track.js          Circuit geometry, ramps, and racing line
+  physics.js        Vehicle dynamics, drift, stunts, and nitro
+  race.js           Race rules, rivals, and collisions
+  world.js, sky.js  Circuit scenery, terrain, and sky
+  carModel.js       Car shapes, paint, and animation
+  showroom.js       Garage scene
+  post.js, fx.js    Post-processing, smoke, sparks, and tire marks
+  camera.js         Race cameras
+  audio.js          Synthesized sound
+  input.js          Keyboard, touch, tilt, and gamepad input
+  assets.js         Asset loading
+assets/             Car model, skies, textures, and fonts
+vendor/three/       Three.js r170
+tests/              Simulation tests
+legacy/             The original single-file version of the game
+```
+
+## Credits
+
+The car model is based on [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group GmbH, licensed under CC BY 4.0. Skies, textures, and trees are from [Poly Haven](https://polyhaven.com). See [CREDITS.md](CREDITS.md) for all sources, licenses, and changes.

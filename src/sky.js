@@ -16,7 +16,7 @@ export async function makeSky(name, { gain = 1, tint = 0xffffff, rotate = 0, sta
       void main(){vec3 n=normalize(d);vec2 uv=vec2(fract(atan(n.z,n.x)/6.2831853+.5+rot),clamp(asin(n.y)/3.1415927+.5,.501,.999));
       vec3 c=textureLod(map,uv,0.).rgb;c=c/max(vec3(1.)-c,.004);float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,sat)*tint*gain;
       if(stars>0.){vec3 q=floor(n*230.);float s=h(q);c+=vec3(.8,.9,1.)*smoothstep(.9975,1.,s)*stars*smoothstep(.05,.4,n.y);}
-      if(useGround>.5)c=mix(c,ground,smoothstep(.0,-.06,n.y));
+      if(useGround>.5)c=mix(c,ground,(1.-smoothstep(-.06,.0,n.y)));
       gl_FragColor=vec4(min(c,vec3(60.)),1.);}`,
   });
   const dome = new T.Mesh(new T.SphereGeometry(1, 48, 24), mat);

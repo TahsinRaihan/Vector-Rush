@@ -10,10 +10,10 @@ export class Effects {
     this.pos = A('position', 3); this.col = A('tint', 4); this.dat = A('data', 3);
     const mat = new T.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { px: { value: 600 } },
-      vertexShader: 'attribute vec4 tint;attribute vec3 data;varying vec4 c;varying vec3 d;uniform float px;void main(){c=tint;d=data;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(data.x*px/-p.z,data.y>.5?px*.022:px*.7);if(-p.z<1.2)gl_PointSize=0.;}',
+      vertexShader: 'attribute vec4 tint;attribute vec3 data;varying vec4 c;varying vec3 d;uniform float px;void main(){c=tint;d=data;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;if(d.y<.5){vec4 q=projectionMatrix*vec4(p.xyz*(1.-min(.6*d.x/-p.z,.6)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}gl_PointSize=min(data.x*px/-p.z,data.y>.5?px*.022:px*.7);if(-p.z<1.2)gl_PointSize=0.;}',
       fragmentShader: `varying vec4 c;varying vec3 d;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-        void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(d.y>.5){float a=smoothstep(1.,0.,r);gl_FragColor=vec4(c.rgb*a*a,0.);return;}
-        float t=n(q*3.5+d.z)*.6+n(q*8.+d.z*2.)*.4;float a=smoothstep(1.,.15,r+(t-.5)*.7)*c.a;gl_FragColor=vec4(c.rgb*(.75+.5*t)*a,a);}`,
+        void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(d.y>.5){float a=1.-smoothstep(0.,1.,r);gl_FragColor=vec4(c.rgb*a*a,0.);return;}
+        float t=n(q*3.5+d.z)*.6+n(q*8.+d.z*2.)*.4;float a=(1.-smoothstep(.15,1.,r+(t-.5)*.7))*(1.-smoothstep(.55,1.,r))*c.a;gl_FragColor=vec4(c.rgb*(.75+.5*t)*a,a);}`,
     });
     this.points = new T.Points(g, mat); this.points.frustumCulled = false; this.points.renderOrder = 5; scene.add(this.points);
     // Tire marks: a ring buffer of quads.
@@ -29,7 +29,7 @@ export class Effects {
 
   sparks(x, y, z, vx, vz, n, power = 1) { for (let i = 0; i < n; i++) { const j = () => (Math.random() - 0.5) * 9 * power; this.spawn({ x, y, z, vx: vx * 0.75 + j(), vy: Math.random() * 5 * power, vz: vz * 0.75 + j(), g: 14, size: 0.09 + Math.random() * 0.09, add: 1, life: 0.25 + Math.random() * 0.5, r: 9, gr: 4.2, b: 1.1 }); } }
 
-  burst(x, y, z, vx, vz, hue) { this.sparks(x, y + 0.5, z, vx, vz, 60, 1.5); for (let i = 0; i < 14; i++) this.smoke(x, y + 0.4, z, vx * 0.6, vz * 0.6, 1.6); }
+  burst(x, y, z, vx, vz, hue) { this.sparks(x, y + 0.5, z, vx, vz, 60, 1.5); for (let i = 0; i < 12; i++) { const a = i * 0.5236, d = 0.6 + Math.random() * 1.6; this.smoke(x + Math.cos(a) * d, y + Math.random() * 1.2, z + Math.sin(a) * d, vx * (1.2 + Math.random() * 1.8), vz * (1.2 + Math.random() * 1.8), 0.5); } }
 
   mark(key, x, y, z, nx, nz, w, alpha) {
     const last = this.trails.get(key), now = { x, y, z, nx, nz, alpha }; if (last) { const d = Math.hypot(x - last.x, z - last.z); if (d < 0.35) return; if (d < 6) { const i = this.skHead * 4, h = w / 2, q = (k, p, s) => this.sp.setXYZ(i + k, p.x + p.nx * h * s, p.y + 0.02, p.z + p.nz * h * s); q(0, last, -1); q(1, last, 1); q(2, now, -1); q(3, now, 1); for (let k = 0; k < 4; k++) this.sa.setX(i + k, k < 2 ? last.alpha : alpha); this.skHead = (this.skHead + 1) % this.skN; this.dirty = true; } } this.trails.set(key, now);

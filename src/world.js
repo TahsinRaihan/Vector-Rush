@@ -131,7 +131,7 @@ export class World {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 extra;varying vec2 vR;varying vec2 vE;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvR=uv;vE=extra;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vR;varying vec2 vE;uniform float H,lampGap,wet,night,kerb,len;float gWet;
-        float sq(float x){return x*x;}float band(float x,float c,float w){float e=fwidth(x)*.8+.004;return smoothstep(w+e,w-e,abs(x-c));}`)
+        float sq(float x){return x*x;}float band(float x,float c,float w){float e=fwidth(x)*.8+.004;return (1.-smoothstep(w-e,w+e,abs(x-c)));}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         float big=textureLod(map,vR*vec2(.021,.013),2.).g*70.;float big2=textureLod(map,vR.yx*vec2(.047,.031)+.3,2.).g*70.;
         diffuseColor.rgb*=.72+.3*clamp(big,0.,1.6);
@@ -258,8 +258,8 @@ export class World {
         .replace('#include <map_fragment>', `vec3 n0=normalize(wN);vec3 a0=pow(abs(n0),vec3(4.));a0/=a0.x+a0.y+a0.z;
         vec3 gr=mix(texture2D(gT,wP.xz*.11).rgb,texture2D(gT,wP.zx*vec2(.031,-.037)+.4).rgb,.5)*mix(vec3(1.),texture2D(gT,wP.xz*.013).rgb*3.2,.6);
         vec3 rk=texture2D(rT,wP.zy*.05).rgb*a0.x+texture2D(rT,wP.xy*.05).rgb*a0.z+texture2D(rT,wP.xz*.05).rgb*a0.y;rk*=mix(vec3(1.),(texture2D(rT,wP.zy*.009).rgb*a0.x+texture2D(rT,wP.xy*.009).rgb*(a0.z+a0.y))*3.6,.65);
-        float v=texture2D(gT,wP.xz*.021).g;float rock=smoothstep(.86,.7,n0.y+(v-.35)*.22);
-        vec3 c;if(coast>.5){vec3 sd=texture2D(sT,wP.xz*.09).rgb*vec3(1.5,1.4,1.22);gr*=vec3(.72,1.12,.62);c=mix(gr,sd,smoothstep(3.6,1.2,wP.y+(v-.3)*3.));c=mix(c,rk,rock);}
+        float v=texture2D(gT,wP.xz*.021).g;float rock=(1.-smoothstep(.7,.86,n0.y+(v-.35)*.22));
+        vec3 c;if(coast>.5){vec3 sd=texture2D(sT,wP.xz*.09).rgb*vec3(1.5,1.4,1.22);gr*=vec3(.72,1.12,.62);c=mix(gr,sd,(1.-smoothstep(1.2,3.6,wP.y+(v-.3)*3.)));c=mix(c,rk,rock);}
         else{gr*=vec3(.62,.95,.7);rk*=vec3(.78,.86,1.);c=mix(gr,rk,rock);float sn=smoothstep(120.,185.,wP.y+(v-.35)*90.)*smoothstep(.45,.75,n0.y);c=mix(c,vec3(.85,.87,.92),sn);}
         diffuseColor.rgb*=c;`);
     };
@@ -317,14 +317,14 @@ export class World {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 oP,oN,oS;varying vec3 seed;float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}')
         .replace('#include <emissivemap_fragment>', `vec3 a1=abs(oN);bool roof=a1.y>.5;vec2 q=vec2(a1.x>.5?oP.z:oP.x,oP.y);float wd=a1.x>.5?oS.z:oS.x;
         vec2 sz=seed.x<.35?vec2(2.1,3.3):seed.x<.7?vec2(1.15,3.1):vec2(3.3,3.4);vec2 id=floor(q/sz),f=fract(q/sz);vec2 fw=fwidth(q/sz);float far=clamp(max(fw.x,fw.y)*1.6-.25,0.,1.);
-        vec2 e=seed.x<.35?vec2(.14,.2):seed.x<.7?vec2(.08,.3):vec2(.03,.24);float win=smoothstep(e.x-fw.x,e.x+fw.x,f.x)*smoothstep(1.-e.x+fw.x,1.-e.x-fw.x,f.x)*smoothstep(e.y-fw.y,e.y+fw.y,f.y)*smoothstep(1.-e.y*.6+fw.y,1.-e.y*.6-fw.y,f.y);
+        vec2 e=seed.x<.35?vec2(.14,.2):seed.x<.7?vec2(.08,.3):vec2(.03,.24);float win=smoothstep(e.x-fw.x,e.x+fw.x,f.x)*(1.-smoothstep(1.-e.x-fw.x,1.-e.x+fw.x,f.x))*smoothstep(e.y-fw.y,e.y+fw.y,f.y)*(1.-smoothstep(1.-e.y*.6-fw.y,1.-e.y*.6+fw.y,f.y));
         float rnd=h2(id+floor(seed.yz*97.)+a1.x*31.);float fl=h2(vec2(id.y,floor(seed.y*91.)));float lit=step(.68+.2*seed.z,rnd)+step(.95,fl)*.6;lit=min(lit,1.);
         vec3 wc=mix(vec3(1.,.72,.42),vec3(.72,.86,1.),step(.62,fract(rnd*7.3+seed.y)));float room=.12+.88*pow(h2(id*3.1+seed.xy),2.2);
         vec3 base=mix(vec3(.045,.05,.06),vec3(.11,.1,.095),seed.y);
         if(roof){diffuseColor.rgb=vec3(.02);}else{diffuseColor.rgb=mix(base,vec3(.012,.016,.025),win);roughnessFactor=mix(.75,.12,win);
         vec3 em=wc*lit*room*win*(.55+.45*f.y);em=mix(em,wc*.07,far*.8);totalEmissiveRadiance+=em*.95;
-        float crown=smoothstep(.9,.1,abs(oS.y-1.6-oP.y))*step(.62,seed.z);vec3 cc=.5+.5*cos(6.283*(seed.x+vec3(0.,.33,.67)));totalEmissiveRadiance+=cc*cc*crown*3.2;
-        float edge=step(.86,seed.y)*smoothstep(.35,.1,min(q.x,wd-q.x));totalEmissiveRadiance+=cc.brg*edge*1.8;
+        float crown=(1.-smoothstep(.1,.9,abs(oS.y-1.6-oP.y)))*step(.62,seed.z);vec3 cc=.5+.5*cos(6.283*(seed.x+vec3(0.,.33,.67)));totalEmissiveRadiance+=cc*cc*crown*3.2;
+        float edge=step(.86,seed.y)*(1.-smoothstep(.1,.35,min(q.x,wd-q.x)));totalEmissiveRadiance+=cc.brg*edge*1.8;
         totalEmissiveRadiance+=vec3(1.,.55,.25)*exp(-oP.y*.09)*.16;}`);
     };
     this.instances(geo, m, list);
