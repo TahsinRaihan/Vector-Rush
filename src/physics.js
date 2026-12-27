@@ -96,7 +96,10 @@ export class Vehicle {
       else this.stepGrip(dt, input, f);
     } else {
       this.r = damp(this.r, 0, 1.5, dt);
-      this.heading -= (this.r + this.steer * 0.12) * dt;
+      // Flight follows the road direction so a jump into a bend stays on the circuit.
+      this.heading -= (f.k * this.u * cos(this.heading - f.heading) + this.steer * 0.1) * dt;
+      this.heading += angle(f.heading - this.heading) * min(1, 1.2 * dt);
+      this.v = damp(this.v, 0, 1.5, dt);
       this.u -= this.drag(this.u) * dt;
       this.ax = damp(this.ax, 0, 6, dt);
     }
@@ -242,7 +245,7 @@ export class Vehicle {
     wz = f.fz * along * keep - nz * out * 0.22;
     // Rotate the nose toward the road so the car never sticks to the barrier.
     const face = angle((along >= 0 ? f.heading : f.heading + PI) + side * 0.03 - this.heading);
-    this.heading += face * min(1, dt * 9 + out * 0.012);
+    this.heading += face * min(1, dt * 7 + out * 0.03);
     const h2 = this.heading;
     this.u = wx * sin(h2) + wz * cos(h2);
     this.v = -wx * cos(h2) + wz * sin(h2);

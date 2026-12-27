@@ -35,6 +35,7 @@ for (const cfg of TRACKS.filter((t) => !only || t.id === only)) {
   }
   console.log('  time', race.time.toFixed(1), 'laps', race.lapTimes.map((x) => x.toFixed(2)).join(' '), 'place', race.place, 'top km/h', (stats.top * 3.6).toFixed(0), 'spread', (race.order()[0].dist - race.order().at(-1).dist).toFixed(0) + 'm');
   console.log('  events', JSON.stringify(n));
+  check((n.wreck || 0) < 20, 'too many wrecks'); check((n.wall || 0) < 30, 'too many wall hits');
   check(race.lapTimes.length === cfg.laps, 'player did not finish');
 }
 

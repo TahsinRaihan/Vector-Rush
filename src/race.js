@@ -123,16 +123,21 @@ export class Race {
       inp.nitro = straight && !c.boost && c.nitro > 60 && !c.finish && sin(this.time + ai.noise * 5) > 0.3;
     }
     ai.lane = damp(ai.lane, ai.want, 1.6, dt);
-    const look = 9 + c.u * 0.42;
-    const lat = clamp(t.line(c.s + look) + ai.lane, -t.half + 2.3, t.half - 2.3);
+    const look = 10 + c.u * 0.5;
+    const lat = clamp(t.line(c.s + look) + ai.lane, -t.half + 2.6, t.half - 2.6);
     const q = t.point(c.s + look, lat, (ai.q ??= {}));
-    const err = -angle(Math.atan2(q.x - c.x, q.z - c.z) - (c.heading - Math.atan2(c.v, max(5, c.u))));
-    inp.steer = clamp(err * (3.2 + c.u * 0.045), -1, 1);
-    const target = t.safeSpeed(c.s, c.u, c.spec.mu * (9.81 + min(14, 0.0024 * c.u * c.u)) * 0.8 * ai.pace, 17) * (0.97 + 0.03 * ai.pace);
+    const path = c.heading - Math.atan2(c.v, max(5, c.u));
+    const dx = q.x - c.x, dz = q.z - c.z;
+    const err = -angle(Math.atan2(dx, dz) - path);
+    // Convert the arc through the look-ahead point into the steering fraction that produces it.
+    const arc = (2 * sin(err)) / Math.hypot(dx, dz);
+    const grip = c.spec.mu * (9.81 + min(14, 0.0024 * c.u * c.u));
+    inp.steer = clamp((arc * max(60, c.u * c.u)) / grip * 1.05 + (arc * c.u - c.r) * 0.35, -1, 1);
+    const target = t.safeSpeed(c.s, c.u, grip * 0.78 * ai.pace, 16) * (0.97 + 0.03 * ai.pace);
     inp.gas = c.u < target ? 1 : 0;
     inp.brake = c.u > target + 2.5 ? clamp((c.u - target) / 9, 0.2, 1) : 0;
     // Rivals brake in a straight line, so only a deliberate request starts a drift.
-    if (inp.brake) inp.steer = clamp(inp.steer, -0.34, 0.34);
+    if (inp.brake) inp.steer = clamp(inp.steer, -0.34 - 0.6 * (1 - inp.brake), 0.34 + 0.6 * (1 - inp.brake)), inp.brake = abs(inp.steer) > 0.34 ? 0 : inp.brake;
     ai.stuck = c.u < 6 && c.wreck <= 0 ? ai.stuck + dt : 0;
     if (ai.stuck > 2.2) { ai.stuck = 0; c.respawn(); }
     return inp;
